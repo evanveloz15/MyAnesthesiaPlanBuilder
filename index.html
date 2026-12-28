@@ -923,8 +923,9 @@ function save(what = 'day') {
   if (what === 'day') { day().ts = Date.now(); dirty.add('day-' + S.cur); } else if (what === 'tpl' && S.tpls[S.active]) { S.tpls[S.active].ts = Date.now(); dirty.add('tpl-' + S.active); }
   clearTimeout(saveT); saveT = setTimeout(persist, 250); drawSoon();
 }
+/* The box with id 'v' (vascular access) is itself called v: it holds text (t), so it is not a list of boxes */
 /* Leave empty fields out of what is stored: room for years of cases */
-const slim = (k, v) => k === 'v' && v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([, b]) => b.t || Object.keys(b.c || {}).length)) : (k === 'd' && v === '') || (k === 'k' && Array.isArray(v) && !v.length) || (k === 't' && v === '') ? undefined : v;
+const slim = (k, v) => k === 'v' && v && typeof v === 'object' && !Array.isArray(v) && typeof v.t !== 'string' ? Object.fromEntries(Object.entries(v).filter(([, b]) => b.t || Object.keys(b.c || {}).length)) : (k === 'd' && v === '') || (k === 'k' && Array.isArray(v) && !v.length) || (k === 't' && v === '') ? undefined : v;
 function persist() { clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(S, slim)); store = true; } catch { store = false; } status(); cloudPush(); }
 addEventListener('pagehide', persist); addEventListener('visibilitychange', () => document.hidden && persist());
 
