@@ -1,0 +1,398 @@
+/* My Anesthesia Plan: the form, the template editor, the library and saving. Sheets are drawn by sheets.js. */
+{
+const SITE_SRC = window.SINGLE_FILE ? '<!DOCTYPE html>\n' + document.documentElement.outerHTML : null;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const { slug, chip: parseChip } = window.MAPDATA;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clone = o => JSON.parse(JSON.stringify(o));
+const embedded = $('#shared-template');
+
+/* ---------- Template ---------- */
+const str = (v, n = 300) => typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '';
+const arr = (v, n) => Array.isArray(v) ? v.slice(0, n) : [];
+const okId = v => typeof v === 'string' && /^[a-z0-9-]{1,48}$/.test(v) && !['constructor', 'prototype'].includes(v);
+/* Templates can come from other people, so rebuild every one from known fields only */
+function norm(t) {
+  t = t && typeof t === 'object' ? t : {};
+  const ids = new Set(), id = v => { v = okId(v) && !ids.has(v) ? v : 'f' + uid(); ids.add(v); return v; };
+  const nc = c => { const o = { id: okId(c?.id) ? c.id : 'c' + uid(), l: str(c?.l, 90), o: arr(c?.o, 20).map(x => str(x, 80)).filter(Boolean) }; if (c?.d) o.d = str(c.d, 200); const z = c?.dose; if (z && Array.isArray(z.m) && /^(mg|mcg|g|mL|U)$/.test(z.u)) o.dose = { m: z.m.slice(0, 6).map(Number).filter(n => n > 0 && n < 1000), u: z.u, r: +z.r > 0 ? +z.r : 1, aw: !!z.aw }; return o; };
+  const lab = f => ({ id: okId(f?.id) ? f.id : 'x' + uid(), l: str(f?.l, 40), ...(f?.off ? { off: 1 } : {}), ...(f?.x ? { x: 1 } : {}) });
+  const D = window.SHARED_DEFAULT;
+  return {
+    id: okId(t.id) ? t.id : 't' + uid(), name: str(t.name, 60) || 'Untitled template', v: +t.v || 1, ...(t.base ? { base: +t.base || 0 } : {}), rm: arr(t.rm, 500).map(x => str(x, 100)),
+    heads: Object.fromEntries(['big', 'patient', 'plan'].map(k => [k, str(t.heads?.[k], 60) || D.heads[k]])),
+    day: arr(t.day, 10).map(lab), fields: arr(t.fields, 30).map(lab), writein: arr(t.writein, 8).map(x => str(x, 16)).filter(Boolean),
+    boxes: arr(t.boxes, 60).map(b => ({ id: id(b?.id), g: ['patient', 'plan', 'end'].includes(b?.g) ? b.g : 'end', label: str(b?.label, 60) || 'Field', title: str(b?.title, 90) || str(b?.label, 60).toUpperCase(), hint: str(b?.hint, 160), chips: arr(b?.chips, 60).map(nc).filter((c, i, a) => a.findIndex(x => x.id === c.id) === i), ...(b?.sep ? { sep: str(b.sep, 6) } : {}), ...(['☐', '★', '•'].includes(b?.mark) ? { mark: b.mark } : {}), ...(b?.list ? { list: 1 } : {}), ...(b?.mine ? { mine: 1 } : {}), ...(b?.day === 0 ? { day: 0 } : {}), ...(b?.side !== undefined ? { side: ['L', 'R', 'B'].includes(b.side) ? b.side : null } : {}), ...(b?.head ? { head: str(b.head, 80) } : {}), ...(b?.off ? { off: 1 } : {}) })),
+    room: arr(t.room === undefined ? D.room : t.room, 14).map(r => [str(r?.[0], 40), str(r?.[1], 240)]),
+    ref: arr(t.ref === undefined ? D.ref : t.ref, 40).map(r => [str(r?.[0], 60), arr(r?.[1], 40).map(x => str(x, 200))]),
+    starters: Object.fromEntries(Object.entries(t.starters && typeof t.starters === 'object' ? t.starters : {}).slice(0, 40).filter(([k]) => okId(k)).map(([k, s]) => [k, { name: str(s?.name, 60), v: normV(s?.v) }]))
+  };
+}
+function normV(v) { const o = {}; for (const [k, b] of Object.entries(v && typeof v === 'object' ? v : {}).slice(0, 80)) if (okId(k)) { o[k] = { t: str(b?.t, 4000), c: {} }; for (const [i, c] of Object.entries(b?.c && typeof b.c === 'object' ? b.c : {}).slice(0, 80)) if (okId(i)) o[k].c[i] = { l: str(c?.l, 90), d: str(c?.d, 400), k: arr(c?.k, 20).map(x => typeof x === 'number' ? x : str(x, 80)) }; } return o; }
+let SHARED; try { SHARED = norm(embedded && embedded.textContent.trim() ? JSON.parse(embedded.textContent) : window.SHARED_DEFAULT); } catch { SHARED = norm(window.SHARED_DEFAULT); } SHARED.id = 'shared';
+
+/* ---------- State ---------- */
+const KEY = 'my-anesthesia-plan.v1';
+const pad = n => String(n).padStart(2, '0');
+const newCase = () => ({ id: uid(), f: { cat: '' }, wb: 'a', st: '', v: {} });
+function newDay(prev) { const d = new Date(); if (d.getHours() >= 12) d.setDate(d.getDate() + 1); return { id: uid(), ts: Date.now(), f: { date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, room: '', staff: '', senior: '', intern: prev?.f.intern || '', goal: '' }, cases: [newCase()] }; }
+let S, store = true;
+const fresh = () => { const d = newDay(); return { days: { [d.id]: d }, cur: d.id, tpls: {}, active: 'shared', seen: SHARED.v, del: {}, ui: {} }; };
+function normDay(d, id) { return { id, ts: +d?.ts || 1, ...(d?.ex ? { ex: 1 } : {}), f: Object.fromEntries(Object.entries(d?.f || {}).map(([k, v]) => [k, str(v, 400)])), cases: (arr(d?.cases, 24).length ? arr(d.cases, 24) : [newCase()]).map(c => ({ id: okId(c?.id) ? c.id : uid(), f: Object.fromEntries(Object.entries(c?.f || {}).map(([k, v]) => [k, str(v, 400)])), wb: ['a', 'i', 'j'].includes(c?.wb) ? c.wb : 'a', st: str(c?.st, 48), v: normV(c?.v) })) }; }
+function boot(raw) {
+  S = fresh(); if (!raw || typeof raw !== 'object') return;
+  const days = Object.entries(raw.days || {}).filter(([k]) => okId(k)).map(([k, d]) => [k, normDay(d, k)]); if (days.length) S.days = Object.fromEntries(days);
+  S.tpls = Object.fromEntries(Object.entries(raw.tpls || {}).filter(([k]) => okId(k)).map(([k, t]) => [k, { ...norm(t), id: k, ts: +t.ts || 1 }]));
+  S.cur = S.days[raw.cur] ? raw.cur : Object.keys(S.days).sort((a, b) => S.days[b].ts - S.days[a].ts)[0]; S.active = S.tpls[raw.active] ? raw.active : 'shared'; S.del = raw.del || {}; S.ui = raw.ui || {}; S.seen = raw.seen;
+}
+let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { store = false; }
+const day = () => S.days[S.cur], tpl = () => S.tpls[S.active] || SHARED;
+const cases = () => day().cases, cur = () => cases().find(c => c.id === S.ui.c) || cases()[0];
+let edit = false, saveT;
+const dirty = new Set();
+function save(what = 'day') {
+  if (what === 'day') { day().ts = Date.now(); dirty.add('day-' + S.cur); } else if (what === 'tpl' && S.tpls[S.active]) { S.tpls[S.active].ts = Date.now(); dirty.add('tpl-' + S.active); }
+  clearTimeout(saveT); saveT = setTimeout(persist, 250); drawSoon();
+}
+function persist() { clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(S)); store = true; } catch { store = false; } status(); cloudPush(); }
+addEventListener('pagehide', persist); addEventListener('visibilitychange', () => document.hidden && persist());
+
+/* ---------- Undo ---------- */
+const past = [], future = []; const snap = () => JSON.stringify(S);
+const mark = () => { const s = snap(); if (past[past.length - 1] !== s) past.push(s); if (past.length > 60) past.shift(); future.length = 0; undoBtn(); };
+const undoBtn = () => { $('#undo').disabled = !past.length; };
+function undo() { if (!past.length) return; const ui = S.ui; S = JSON.parse(past.pop()); S.ui = { ...S.ui, step: ui.step }; for (const k in S.days) { S.days[k].ts = Date.now(); dirty.add('day-' + k); } for (const k in S.tpls) { S.tpls[k].ts = Date.now(); dirty.add('tpl-' + k); } render(); persist(); undoBtn(); toast('Undone'); }
+
+/* ---------- Clinical helpers ---------- */
+const num = s => { const m = String(s ?? '').replace(',', '.').match(/\d+(\.\d+)?/); return m ? +m[0] : 0; };
+const kg = f => { const n = num(f.wt); return !n ? 0 : /lb/i.test(f.wt) ? Math.round(n / 2.20462 * 10) / 10 : n; };
+const cm = f => { const s = String(f.ht || '').trim(), m = s.match(/^(\d)\s*(?:'|ft|’)\s*(\d{1,2}(?:\.\d+)?)?/i); if (m) return Math.round((+m[1] * 12 + +(m[2] || 0)) * 2.54); const n = num(s); return !n ? 0 : /in|"/i.test(s) ? Math.round(n * 2.54) : n < 3 ? n * 100 : n; };
+const years = f => { const n = num(f.age); return !String(f.age || '').trim() ? null : /m|w|d/i.test(f.age) ? n / (/w/i.test(f.age) ? 52 : /d/i.test(f.age) ? 365 : 12) : n; };
+const child = f => { const y = years(f); return y != null && y < 18; };
+const bmi = f => { const w = kg(f), h = cm(f); return w && h > 50 ? w / (h / 100) ** 2 : 0; };
+const ibw = f => { const h = cm(f); return h > 152 && /^[mf]/i.test(f.sex || '') ? (/^m/i.test(f.sex) ? 50 : 45.5) + 2.3 * (h / 2.54 - 60) : 0; };
+const doseWt = (c, d) => { const w = kg(c.f), i = ibw(c.f); if (!w) return [0, '']; if (d.aw || c.wb === 'a' || !i || w <= i) return [w, '']; return c.wb === 'i' ? [i, ' ideal wt'] : [i + .4 * (w - i), ' adjusted wt']; };
+const g3 = n => String(+n.toPrecision(4));
+function amount(c, d, m) { const [w] = doseWt(c, d); return w ? Math.max(d.r, Math.round(w * m / d.r + 1e-9) * d.r) : 0; }
+function doseText(c, d, ks) {
+  const m = ks.filter(k => typeof k === 'number').sort((a, b) => a - b); if (!m.length) return '';
+  const lo = m[0], hi = m[m.length - 1], per = `${g3(lo)}${hi > lo ? '–' + g3(hi) : ''} ${d.u}/kg`; if (child(c.f)) return per;
+  const a = amount(c, d, lo), b = amount(c, d, hi); return a ? `${g3(a)}${b > a ? '–' + g3(b) : ''} ${d.u} (${per}${doseWt(c, d)[1]})` : per;
+}
+/* Weight-based emergency box for a child. Caps: PALS 2025 (epi 1 mg), PALS card (atropine 0.1 to 0.5 mg), anaphylaxis IM epi 0.5 mg, succinylcholine label (IM 150 mg) */
+function peds(c, n) {
+  const y = years(c.f), w = kg(c.f); if (y == null || y >= 18) return [];
+  const head = `CASE ${n} EMERGENCY DOSES · ${c.f.age}${c.f.sex ? c.f.sex[0].toUpperCase() : ''}${w ? `, ${g3(w)} KG` : ''} (CHILD: USE THESE, NOT THE ADULT DOSES)`;
+  if (!w || y < 1) return [[head, [w ? 'Under 1 year: write in doses with your staff' : 'Enter the weight to fill this box', 'Atropine ______ · epi ______ · sux ______', 'Fluid bolus ______ · blood volume ______']]];
+  const r = v => v < 1 ? +v.toFixed(2) : v < 10 ? +v.toFixed(1) : v < 100 ? Math.round(v) : Math.round(v / 5) * 5, x = (m, cap = 1e9, lo = 0) => r(Math.max(lo, Math.min(cap, w * m))), rg = (a, b, cap) => { const p = x(a, cap), q = x(b, cap); return p === q ? p : p + '–' + q; };
+  const maint = w <= 10 ? w * 4 : w <= 20 ? 40 + (w - 10) * 2 : 40 + w;
+  return [[head, [`Laryngospasm: propofol ${rg(.5, 1)} mg IV`, `   sux ${rg(.5, .5)} mg IV · severe ${rg(1, 2)} mg IV`, `   no IV: sux ${x(4, 150)} mg IM (max 150)`, `Atropine ${x(.02, .5, .1)} mg IV (0.02 mg/kg, max 0.5)`, `Rocuronium ${x(.6)} mg · RSI ${x(1.2)} mg`, `Sugammadex ${x(2)} mg · deep block ${x(4)} mg`, `Epi, arrest: ${x(.01, 1)} mg IV (0.01 mg/kg)`, `Epi, anaphylaxis: ${x(1, 100)} mcg IV (1 mcg/kg)`, `   or ${x(.01, .5)} mg IM (0.01 mg/kg, max 0.5)`, `Phenylephrine ${x(1, 100)} mcg IV (1 mcg/kg)`, `Low SBP for age: <${y >= 10 ? 90 : 70 + 2 * Math.floor(y)}`, `LR bolus ${rg(10, 20, 1000)} mL (10–20 mL/kg)`, `Blood volume ~${x(70)} mL (70 mL/kg)`, `Shock: ${x(2, 200)} J, then ${x(4, 200)} J (2, 4 J/kg)`, `Dantrolene ${x(2.5)} mg (2.5 mg/kg)`, `Lipid 20%: ${x(1.5, 100)} mL (1.5 mL/kg)`, `Max lidocaine ${x(4.5, 300)} mg · with epi ${x(7, 500)} mg`, `Max bupivacaine ${x(2.5, 175)} mg (2.5 mg/kg)`, `Maintenance ${r(maint)} mL/h`]]];
+}
+
+/* ---------- What gets printed ---------- */
+const val = (c, id) => c.v[id] || (c.v[id] = { t: '', c: {} });
+const peek = (c, id) => c.v[id] || { t: '', c: {} };
+function chipText(c, b, id, x) { const k = b.chips.find(q => q.id === id), l = k ? k.l : x.l || id, dt = k?.dose ? doseText(c, k.dose, x.k || []) : '', parts = [dt, ...(x.k || []).filter(v => typeof v === 'string'), x.d].filter(Boolean); if (k?.d && !parts.length) parts.push(k.d); return !parts.length ? l : l + (b.sep || ', ') + parts.join(b.sep === ' → ' ? '; ' : ', '); }
+function chosen(c, b) { const v = peek(c, b.id).c, order = b.chips.map(k => k.id).filter(i => v[i]); return [...order, ...Object.keys(v).filter(i => !order.includes(i))]; }
+function lines(c, b) {
+  const v = peek(c, b.id), ch = chosen(c, b).map(i => chipText(c, b, i, v.c[i])), free = (v.t || '').split('\n').map(s => s.replace(/^\s*[•\-*]\s+/, '').trim()).filter(Boolean);
+  return [...(b.list ? ch : ch.length ? [ch.join(' · ')] : []), ...free];
+}
+const sorted = d => d.cases.map((c, i) => [c, i]).sort(([a, i], [b, j]) => (a.f.start || '99') < (b.f.start || '99') ? -1 : (a.f.start || '99') > (b.f.start || '99') ? 1 : i - j).map(x => x[0]);
+const BIG = { id: 'big', chips: [], label: 'Big picture' };
+const mmdd = s => { const m = /^\d{4}-(\d\d)-(\d\d)$/.exec(s || ''); return m ? m[1] + '/' + m[2] : ''; };
+const on = b => !b.off, label = (t, id, d) => t.fields.find(f => f.id === id)?.l || d || '', shown = (t, id) => { const f = t.fields.find(f => f.id === id); return f && !f.off; };
+function model(d = day(), t = tpl()) {
+  const cs = sorted(d).map((c, i) => {
+    const f = c.f, w = kg(f), h = cm(f), n = i + 1, q = k => shown(t, k) ? (f[k] || '').trim() : '', wt = shown(t, 'wt') && w ? `${g3(w)} kg${q('wtn') ? ` (${q('wtn')})` : ''}` : '', ht = shown(t, 'ht') && h ? `${g3(h)} cm` : '', sx = q('sex'), bm = ht && wt ? bmi(f) : 0;
+    const extra = t.fields.filter(x => x.x && !x.off && (f[x.id] || '').trim()).map(x => `${x.l} ${f[x.id].trim()}`);
+    const act = t.boxes.filter(on), bx = act.map(b => ({ ...b, l: lines(c, b) })), dy = b => b.day !== 0, row = b => ({ label: b.label, l: b.l });
+    return { n, start: q('start'), proc: f.proc || 'Procedure', big: [...lines(c, BIG), ...(extra.length ? [extra.join(' · ')] : [])], writein: t.writein,
+      info: [(q('age') + sx) || '', [wt, ht].filter(Boolean).join(' / '), bm ? 'BMI ' + bm.toFixed(1) : '', q('pos'), q('surg') ? 'Dr. ' + q('surg').replace(/^dr\.?\s+/i, '') : '', ...extra].filter(Boolean).join(' · '),
+      secs: [{ head: t.heads.big, kind: 'text', rows: [{ l: lines(c, BIG) }] }, ...['patient', 'plan'].map(g => ({ head: t.heads[g], kind: 'rows', g, rows: bx.filter(b => b.g === g && dy(b)).map(row) })), ...bx.filter(b => b.g === 'end' && dy(b)).map(b => ({ head: (b.head || b.label).toUpperCase(), kind: 'list', mark: b.mark || '•', mine: b.mine, rows: [row(b)] }))].filter(s => s.rows.length),
+      boxes: bx.map(b => ({ title: b.title, hint: b.hint, l: b.l, side: b.side !== undefined ? b.side : b.g === 'patient' ? 'L' : 'R' })),
+      h: { proc: f.proc, room: (d.f.room || '').trim(), surg: q('surg'), start: q('start'), age: q('age'), sex: sx, wtht: [wt, ht].filter(Boolean).join(' / '), bmi: bm ? bm.toFixed(1) : '', asa: q('asa'), npo: q('npo'), block: q('block'), pos: q('pos'), hgb: q('hgb'), cr: q('cr') }, hl: Object.fromEntries(t.fields.map(x => [x.id, x.l])), peds: peds(c, n) };
+  });
+  return { date: mmdd(d.f.date), crew: t.day.filter(x => !x.off && (d.f[x.id] || '').trim()).map(x => `${x.l} ${d.f[x.id].trim()}`).join(' · '), goal: (d.f.goal || '').trim(), ref: t.ref, room: t.room, planTag: t.heads.plan.split('·').slice(1).join('·').trim(), cases: cs, peds: cs.flatMap(c => c.peds) };
+}
+const fmt = () => S.ui.fmt === 'case' ? 'case' : 'day';
+const build = mine => fmt() === 'case' ? SHEETS.caseSheets(model(), { mine }) : SHEETS.daySheet(model(), { mine, room: !!S.ui.room });
+const fname = mine => { const d = mmdd(day().f.date).replace('/', '-') || 'undated'; return fmt() === 'case' ? (mine ? `OR Case Plans ${d}.pdf` : `Anesthesia Plans ${d} for Attending.pdf`) : (mine ? `Day Sheet ${d} Print.pdf` : `Day Sheet ${d} for Senior.pdf`); };
+function asText(mine) {
+  const m = model(), o = [[m.date, m.crew].filter(Boolean).join(' · ')];
+  for (const c of m.cases) { o.push('', `CASE ${c.n} · ${[c.start, c.proc].filter(Boolean).join(' ')}`, c.info); for (const s of c.secs) { if (s.mine && !mine) continue; const r = s.rows.filter(r => r.l.length); if (!r.length) continue; if (s.kind === 'rows') { o.push('', s.head, ...r.map(x => `${x.label}: ${x.l.join('; ')}`)); } else if (s.kind === 'text') o.push(r[0].l.join(' · ')); else o.push('', s.head, ...r[0].l.map(x => '- ' + x)); } }
+  return o.filter((x, i) => x !== undefined && !(x === '' && o[i - 1] === '')).join('\n').trim();
+}
+
+/* ---------- Plan check ---------- */
+function checks() {
+  const out = [], t = tpl(), d = day(), say = (c, m, step, box) => out.push({ c, m, step, box }), cs = sorted(d);
+  cs.forEach((c, i) => {
+    const n = `Case ${i + 1}`, f = c.f, tx = id => t.boxes.filter(b => on(b) && (id ? id.split(' ').includes(b.id) : true)).flatMap(b => lines(c, b)).join('\n'), has = (id, re) => re.test(tx(id)), hit = (b, k) => !!peek(c, b).c[k];
+    const all = [f.proc, ...Object.values(f), ...lines(c, BIG), tx()].join('\n');
+    if (/\b\d{9,10}\b|\b\d{3}-\d{2}-\d{4}\b|\b(MRN|DOB|DOD ?ID|SSN|EDIPI)\b/i.test(all)) say(n, 'Looks like a patient identifier is typed in. Take it out before you save or share.', 'case');
+    if (!f.proc) say(n, 'No procedure yet.', 'case'); if (!f.age || !f.sex) say(n, 'Age or sex is missing.', 'case');
+    for (const b of t.boxes) for (const id of on(b) ? chosen(c, b) : []) { const k = b.chips.find(q => q.id === id), x = peek(c, b.id).c[id]; if (k?.dose && !(x.k || []).length && !x.d) say(n, `${k.l} has no dose picked.`, 'plan', b.id); }
+    const roc = has('i m2', /\b(roc|rocuronium|vecuronium|cisatracurium|full paralysis)\b/i);
+    if (roc && !has('m', /twitch|TOF/i)) say(n, 'Paralytic planned, no twitch monitor.', 'plan', 'm'); if (roc && !has('e', /sugammadex|neostigmine|intubated/i)) say(n, 'Paralytic planned, no reversal in Emergence.', 'plan', 'e');
+    const lma = has('a', /\bLMA\b(?! ready| rescue| in reach)/i) && !has('a', /\bETT\b|RAE|NIM/i), risk = has('gi', /GLP-1|gastroparesis|full stomach|active symptoms/i);
+    if (lma && risk) say(n, 'LMA with an aspiration risk listed under GI. Confirm with staff.', 'plan', 'a'); if (risk && !has('i', /RSI/i) && !has('ask why recheck', /RSI|full stomach|aspiration|reflux/i)) say(n, 'Aspiration risk listed, but RSI is not planned or asked about.', 'plan', 'i');
+    if (has('i', /\bRSI\b/i) && lma) say(n, 'RSI and LMA are both picked.', 'plan', 'a');
+    const dex = has('e', /(^|· )dexamethasone/im), dm = has('endo', /\bDM\b|diabet/i); if (dm && dex && !has('p m post e', /glucose/i)) say(n, 'Diabetes + dexamethasone, no glucose check in the plan.', 'plan', 'm'); if (dex && has('e', /skip dexamethasone/i)) say(n, 'Dexamethasone is both picked and skipped.', 'plan', 'e');
+    if (has('prior', /malignant hyperthermia/i) && (has('m2', /sevo|desflurane|isoflurane/i) || has('i', /succinyl|\bsux\b|mask induction/i))) say(n, 'Malignant hyperthermia history with a trigger (volatile or succinylcholine) in the plan.', 'plan', 'm2');
+    if (has('prior', /pseudocholinesterase/i) && has('i', /succinyl|\bsux\b/i)) say(n, 'Pseudocholinesterase deficiency with succinylcholine in the plan.', 'plan', 'i');
+    if (has('meds', /penicillin/i) && has('p', /cefazolin/i)) say(n, 'Penicillin allergy + cefazolin: confirm the reaction and choice.', 'patient', 'meds');
+    if (/asthma|COPD/i.test(tx('pulm').replace(/\b(no|denies)\b[^·\n]*/gi, '')) && !has('ifthen', /wheeze|bronchospasm/i)) say(n, 'Asthma or COPD with no bronchospasm line in If → then.', 'wrap', 'ifthen');
+    if (has('a', /NIM/i) && has('m2', /full paralysis/i)) say(n, 'Nerve monitor tube with full paralysis.', 'plan', 'm2');
+    if (bmi(f) >= 35 && c.wb === 'a' && Object.values(peek(c, 'i').c).some(x => (x.k || []).some(k => typeof k === 'number'))) say(n, `BMI ${bmi(f).toFixed(0)}: doses use actual weight. Switch to ideal or adjusted if staff prefers.`, 'plan', 'i');
+    if (child(f)) say(n, kg(f) ? 'Child: a weight-based emergency box is added to your Quick Reference. Double-check it.' : 'Child: enter the weight so the emergency dose box can fill in.', 'case');
+    const seen = {}; for (const b of t.boxes.filter(b => on(b) && b.g === 'end' && !b.mine)) for (const l of lines(c, b)) { const k = l.toLowerCase().replace(/[^a-z0-9]/g, ''); if (seen[k] && seen[k] !== b.label) say(n, `Said twice: "${l}" is in ${seen[k]} and ${b.label}.`, 'wrap', b.id); seen[k] = b.label; }
+    const lost = Object.entries(c.v).filter(([k, v]) => k !== 'big' && (v.t || Object.keys(v.c).length) && !t.boxes.some(b => b.id === k && on(b))); if (lost.length) say(n, `${lost.length} filled field${lost.length > 1 ? 's are' : ' is'} hidden by this template and won't print.`, 'patient');
+  });
+  if (!d.f.date) say('Day', 'No date.', 'case');
+  return out;
+}
+
+/* ---------- Drawing the form ---------- */
+const STEPS = [['case', 'Case'], ['patient', 'Patient'], ['plan', 'Plan'], ['wrap', 'Wrap-up'], ['sheets', 'Sheets']];
+const step = () => STEPS.some(s => s[0] === S.ui.step) ? S.ui.step : 'case';
+const btn = (a, l, c = '', x = '') => `<button type="button" class="${c}" data-a="${esc(a)}" ${x}>${l}</button>`;
+const inp = (b, v, x = '') => `<input data-b="${esc(b)}" id="${esc(b.replace(/[^a-z0-9]+/gi, '-'))}" value="${esc(v)}" autocomplete="off" ${x}>`;
+const fld = (l, h, c = '') => `<label class="f ${c}"><span>${esc(l)}</span>${h}</label>`;
+function done(c, b) { return lines(c, b).length > 0; }
+function suggest(c, b) { const s = new Set(); for (const [k, to] of window.LINKS) { const [bx, ch] = k.split(':'); if (!peek(c, bx).c[ch]) continue; for (const x of to.split(' ')) { const [tb, tc] = x.split(':'); if (tb === b.id && !peek(c, tb).c[tc] && b.chips.some(q => q.id === tc)) s.add(tc); } } const a = peek(c, 'a').c; if (b.id === 'a' && a.lma) s.delete('ett'); if (b.id === 'why' && (peek(c, 'i').c.rsi || !a.lma)) s.delete('lma'); if (b.id === 'why' && !peek(c, 'i').c.rsi) s.delete('rsi'); if (b.id === 'm2' && a.lma) s.delete('full-paralysis'); return [...s]; }
+
+const longName = b => { if (b.label.length > 2) return ''; const t = b.title.split('·').slice(1).join('·').trim() || b.title; return t[0].toUpperCase() + t.slice(1).toLowerCase(); };
+function boxCard(c, b, open) {
+  if (edit) return boxEdit(b);
+  const v = peek(c, b.id), pick = chosen(c, b), ls = lines(c, b), sug = suggest(c, b), learn = pick.map(i => window.LEARN[b.id + ':' + i]).filter(Boolean);
+  const chipB = k => btn(`chip:${b.id}:${k.id}`, `${esc(k.l)}`, 'chip', `aria-pressed="${!!v.c[k.id]}"`);
+  return `<section class="box${open ? ' open' : ''}" id="box-${b.id}">
+  <button type="button" class="bh" data-a="open:${b.id}" aria-expanded="${open}"><b>${esc(b.label)}${longName(b) ? `<small>${esc(longName(b))}</small>` : ''}</b><span class="sum">${ls.length ? esc(ls.join(' · ')) : open ? '' : sug.length ? `${sug.length} suggested` : 'Nothing yet'}</span><i class="${ls.length ? 'ok' : ''}" aria-hidden="true"></i></button>
+  ${open ? `<div class="bb">${b.hint ? `<p class="hint">${esc(b.hint)}</p>` : ''}
+    ${sug.length ? `<div class="sug"><span>Suggested for this patient</span><div class="chips">${sug.map(i => { const k = b.chips.find(q => q.id === i); return btn(`chip:${b.id}:${i}`, '+ ' + esc(k.l), 'chip dash'); }).join('')}</div></div>` : ''}
+    <div class="chips">${b.chips.map(chipB).join('')}${pick.filter(i => !b.chips.some(k => k.id === i)).map(i => btn(`chip:${b.id}:${i}`, esc(v.c[i].l), 'chip', 'aria-pressed="true"')).join('')}${btn('addchip:' + b.id, '+ Add option', 'chip add')}</div>
+    ${b.id === 'i' ? weightBar(c) : ''}
+    ${pick.filter(i => rich(c, b, i)).map(i => detail(c, b, i)).join('')}
+    ${pick.some(i => !rich(c, b, i)) ? `<div class="nr"><span>Add details to</span>${pick.filter(i => !rich(c, b, i)).map(i => btn(`note:${b.id}:${i}`, esc(b.chips.find(q => q.id === i)?.l || peek(c, b.id).c[i].l), 'opt')).join('')}</div>` : ''}
+    <label class="f"><span>Anything else for ${esc(b.label)} <small>one line each</small></span><textarea data-b="vt:${b.id}" id="vt-${b.id}" rows="1">${esc(v.t)}</textarea></label>
+    ${learn.map(l => `<p class="learn"><b>Why it matters</b> ${esc(l[0])}</p>`).join('')}
+    <div class="bf">${btn('next:' + b.id, 'Next field', 'solid')}</div></div>` : ''}</section>`;
+}
+function weightBar(c) {
+  const f = c.f, w = kg(f), i = ibw(f); if (child(f)) return `<p class="note">Under 18: the adult mg amounts are off. Options show mg/kg only, so type the dose you confirm.</p>`; if (!w) return `<p class="note">Add the weight on the Case step and each option shows the actual dose.</p>`;
+  const o = [['a', `Actual ${g3(w)} kg`], ...(i && w > i ? [['i', `Ideal ${i.toFixed(0)} kg`], ['j', `Adjusted ${(i + .4 * (w - i)).toFixed(0)} kg`]] : [])]; return `<div class="wb" role="group" aria-label="Dosing weight"><span>Dose by</span>${o.map(([k, l]) => btn('wb:' + k, l, 'seg', `aria-pressed="${c.wb === k || (o.length === 1)}"`)).join('')}</div>`;
+}
+const rich = (c, b, i) => { const k = b.chips.find(q => q.id === i), x = peek(c, b.id).c[i]; return !!(x.d || (x.k || []).length || k?.dose || k?.o.length || S.ui.note === b.id + ':' + i || (b.g === 'patient' && !/^(no |none|denies|nkda|easy|cbc|bmp|ga before|>4|<4)/i.test(k?.l || ''))); };
+function detail(c, b, i) {
+  const k = b.chips.find(q => q.id === i), x = peek(c, b.id).c[i], ks = x.k || [], dose = k?.dose, opt = (v, l) => btn(`opt:${b.id}:${i}:${typeof v === 'number' ? '#' + v : v}`, l, 'opt', `aria-pressed="${ks.includes(v)}"`);
+  return `<div class="det"><b>${esc(k ? k.l : x.l)}</b><div class="opts">${dose ? dose.m.map(m => { const a = child(c.f) ? 0 : amount(c, dose, m); return opt(m, `${a ? `<strong>${g3(a)} ${dose.u}</strong> ` : ''}${g3(m)} ${dose.u}/kg`); }).join('') : ''}${(k?.o || []).map(o => opt(o, esc(o))).join('')}<input data-b="vd:${b.id}:${i}" id="vd-${b.id}-${i}" value="${esc(x.d)}" placeholder="${esc(k?.d ? 'Prints: ' + k.d : dose ? 'or type a dose' : 'meds, severity, date...')}" aria-label="Details for ${esc(k ? k.l : x.l)}" autocomplete="off"></div></div>`;
+}
+function boxEdit(b) {
+  return `<section class="box edit${b.off ? ' off' : ''}" id="box-${b.id}"><div class="eb"><div class="erow">${fld('Field name', inp(`tb:${b.id}:label`, b.label))}${fld('Title on the Case Plan sheet', inp(`tb:${b.id}:title`, b.title))}</div>${fld('Small hint', inp(`tb:${b.id}:hint`, b.hint))}
+  <div class="tools">${btn(`mv:${b.id}:-1`, 'Up', 'mini')}${btn(`mv:${b.id}:1`, 'Down', 'mini')}${btn(`hide:${b.id}`, b.off ? 'Show' : 'Hide', 'mini')}${btn(`delbox:${b.id}`, 'Delete', 'mini')}</div>
+  <details ${S.ui.ed === b.id ? 'open' : ''} data-ed="${b.id}"><summary>${b.chips.length} options</summary>${b.chips.map(k => `<div class="ce">${inp(`tc:${b.id}:${k.id}:l`, k.l, 'aria-label="Option name" placeholder="Option"')}${k.dose ? `<input disabled value="${k.dose.m.map(m => g3(m)).join(', ')} ${k.dose.u}/kg" aria-label="Dose choices">` : inp(`tc:${b.id}:${k.id}:o`, k.d ?? k.o.join('; '), `aria-label="${k.d ? 'Text it prints' : 'Quick picks, split with ;'}" placeholder="quick picks; split; with ;"`)}${btn(`delchip:${b.id}:${k.id}`, '&times;', 'x', `aria-label="Delete ${esc(k.l)}"`)}</div>`).join('')}${btn('addchip:' + b.id, '+ Add option', 'mini')}</details></div></section>`;
+}
+const group = (c, g) => { const t = tpl(), bs = t.boxes.filter(b => b.g === g && (edit || on(b))); const open = S.ui.open ?? bs[0]?.id; return bs.map(b => boxCard(c, b, S.ui.all || open === b.id)).join('') + (edit ? `<div class="bf">${btn('addbox:' + g, '+ Add a field', 'solid')}</div>` : ''); };
+const heading = (k, d) => edit ? fld('Section heading on the sheet', inp('th:' + k, tpl().heads[k])) : `<h2>${d}</h2>`;
+const allBtn = () => edit ? '' : btn('all', S.ui.all ? 'One at a time' : 'Open all', 'mini');
+
+function vCase(c) {
+  const t = tpl(), d = day(), f = c.f, F = id => t.fields.find(x => x.id === id), vis = id => { const x = F(id); return x && !x.off; };
+  if (edit) return `<div class="hd"><h2>Edit the top of the sheet</h2></div><p class="hint">Rename any label, or untick it to hide it.</p><div class="lab">${[['day', t.day], ['fields', t.fields]].map(([g, l]) => l.map(x => `<div class="le"><input type="checkbox" data-b="tv:${g}:${x.id}" id="tv-${g}-${x.id}" ${x.off ? '' : 'checked'} aria-label="Show ${esc(x.l)}">${inp(`tl:${g}:${x.id}`, x.l, `aria-label="Label"`)}${x.x ? btn(`delf:${x.id}`, '&times;', 'x', 'aria-label="Delete"') : ''}</div>`).join('')).join('')}</div>${btn('addf', '+ Add a patient field', 'solid')}
+    ${fld('Write-in line, filled by hand at the bedside (split with commas)', inp('tw', t.writein.join(', ')))}${fld('Heading: big picture', inp('th:big', t.heads.big))}`;
+  const F1 = (id, x = '', cls = '') => vis(id) ? fld(F(id).l, inp('cf:' + id, f[id] || '', x), cls) : '';
+  const st = { ...window.STARTERS, ...t.starters }, w = kg(f), b = bmi(f), info = [w && /lb/i.test(f.wt) ? `${g3(w)} kg` : '', b ? `BMI ${b.toFixed(1)}` : '', ibw(f) ? `ideal ${ibw(f).toFixed(0)} kg` : ''].filter(Boolean).join(' · ');
+  return `<details class="dayc" ${S.ui.dayOpen === false ? '' : 'open'} data-ed="day"><summary><b>The day</b><span>${esc([mmdd(d.f.date), ...t.day.filter(x => !x.off && d.f[x.id]).map(x => x.l + ' ' + d.f[x.id])].filter(Boolean).join(' · '))}</span></summary><div class="grid">${fld('Date', inp('df:date', d.f.date, 'type="date"'))}${t.day.filter(x => !x.off).map(x => fld(x.l, inp('df:' + x.id, d.f[x.id] || ''))).join('')}${fld('Goal for the day', inp('df:goal', d.f.goal || '', 'placeholder="prints on your copy only"'), 'wide')}</div></details>
+  <div class="hd"><h2>Case ${sorted(d).indexOf(c) + 1}</h2><div class="tools">${btn('dup', 'Duplicate', 'mini')}${cases().length > 1 ? btn('delcase', 'Delete', 'mini') : ''}</div></div>
+  <p class="hint">Age, sex and procedure only. No names, DOD IDs or birthdays.</p>
+  <div class="grid"><div class="f wide pick"><label for="cf-proc"><span>Procedure</span></label>${inp('cf:proc', f.proc || '', 'placeholder="Start typing: cysto, shoulder, thyroid" role="combobox" aria-expanded="false" aria-controls="plist"')}<div id="plist" role="listbox"></div></div>
+  ${fld('Type of surgery', `<select data-b="cf:cat" id="cf-cat"><option value="">Pick one</option>${Object.keys(window.PROCS).map(k => `<option ${f.cat === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>`)}
+  ${F1('start', 'type="time"')}${F1('age', 'placeholder="58"')}${vis('sex') ? `<div class="f"><span>${esc(F('sex').l)}</span><div class="segs">${['M', 'F'].map(x => btn('sex:' + x, x, 'seg', `aria-pressed="${f.sex === x}"`)).join('')}</div></div>` : ''}
+  ${F1('wt', 'placeholder="kg, or 180 lb"')}${F1('wtn', 'placeholder="Sept 2026"')}${F1('ht', `placeholder="cm, or 5'10"`)}${F1('pos', 'list="posl"')}${F1('surg')}${t.fields.filter(x => x.x && !x.off).map(x => F1(x.id)).join('')}</div><datalist id="posl">${['Supine', 'Lithotomy', 'Prone', 'Lateral', 'Beach chair', 'Steep Trendelenburg', 'Left lateral'].map(p => `<option>${p}</option>`).join('')}</datalist>
+  <p class="calc" id="calc" aria-live="polite">${esc(info)}</p>
+  <details class="more" data-ed="more" ${S.ui.more ? 'open' : ''}><summary>More boxes for the Case Plan sheet</summary><div class="grid">${['asa', 'npo', 'block', 'hgb', 'cr'].map(k => F1(k)).join('')}</div></details>
+  <div class="start"><h3>Start from a usual plan</h3><p class="hint">Ticks the common options in Plan. You pick the doses.</p><div class="chips">${Object.entries(st).map(([k, s]) => btn('st:' + k, esc(s.name), 'chip' + (window.PROCS[f.cat]?.find(p => p[0] === f.proc)?.[2] === k ? ' rec' : ''), `aria-pressed="${c.st === k}"`)).join('')}${btn('savest', 'Save this plan as a new one', 'chip add')}</div></div>`;
+}
+function vPatient(c) { return `<div class="hd">${heading('patient', 'Patient history')}${allBtn()}</div>${group(c, 'patient')}${edit ? '' : `<section class="bigp"><div class="hd"><h2>Big picture</h2>${btn('autobig', peek(c, 'big').t ? 'Refill from history' : 'Fill from history', 'mini')}</div><p class="hint">Every condition in one line, the way you would present it.</p><textarea data-b="vt:big" id="vt-big" rows="3" aria-label="Big picture">${esc(peek(c, 'big').t)}</textarea></section>`}`; }
+function vPlan(c) { return `<div class="hd">${heading('plan', 'Plan')}${allBtn()}</div>${group(c, 'plan')}`; }
+function vWrap(c) { return `<div class="hd"><h2>Wrap-up</h2>${allBtn()}</div>${group(c, 'end')}`; }
+function learnList() { const o = []; sorted(day()).forEach((c, i) => { for (const b of tpl().boxes) for (const k of chosen(c, b)) { const l = window.LEARN[b.id + ':' + k]; if (l) o.push([i + 1, c.id, chipText(c, { ...b, sep: ', ' }, k, { l: peek(c, b.id).c[k].l }), l]); } const s = window.LEARN['starter:' + c.st]; if (s) o.push([i + 1, c.id, window.STARTERS[c.st].name, s]); }); return o; }
+function vSheets() {
+  const ck = checks(), ln = learnList(), dayf = fmt() === 'day';
+  return `<div class="hd"><h2>Your plan sheets</h2></div><div class="fmt" role="group" aria-label="Sheet layout">${btn('fmt:day', '<b>Day Sheet</b><span>All cases on one foldable page</span>', 'big', `aria-pressed="${dayf}"`)}${btn('fmt:case', '<b>Case Plan</b><span>One full page per case</span>', 'big', `aria-pressed="${!dayf}"`)}</div>
+  <div class="outs"><div><b>My copy</b><span>${dayf ? 'Quick Reference on the back + learning goals' : 'Room setup + Quick Reference behind each case'}</span>${btn('save:1', 'Save PDF', 'go')}</div><div><b>For senior or attending</b><span>Cases only, nothing personal</span>${btn('save:0', 'Save PDF', 'go')}</div></div>
+  <div class="tools">${btn('copytext', 'Copy as text', 'mini')}${btn('pics', 'Save as pictures', 'mini')}${dayf ? btn('room', S.ui.room ? 'Hide empty rows' : 'Leave room to write', 'mini', `aria-pressed="${!!S.ui.room}"`) : ''}</div>
+  <p class="hint">Print 2-sided${dayf ? ', flip on short edge. Dotted lines are the folds.' : ', flip on long edge.'}</p><div id="picbox"></div>
+  <section class="chk"><h3>${ck.length ? `Plan check: ${ck.length} to look at` : 'Plan check: nothing to fix'}</h3>${ck.map((x, i) => `<button type="button" data-a="fix:${i}"><b>${esc(x.c)}</b> ${esc(x.m)}</button>`).join('')}<p class="hint">Catches common mismatches only. It does not replace your staff.</p></section>
+  <div class="seg2" role="group" aria-label="Which copy to preview">${btn('pv:1', 'My copy', 'seg', `aria-pressed="${S.ui.pv !== 0}"`)}${btn('pv:0', 'Senior copy', 'seg', `aria-pressed="${S.ui.pv === 0}"`)}</div><div id="mainprev"></div>
+  ${ln.length ? `<section class="ll"><h3>Learn from today's cases</h3>${ln.map(([n, cid, name, l]) => `<article><h4>Case ${n} · ${esc(name)}</h4><p>${esc(l[0])}</p><p class="src">${esc(l[1])}${l[2] ? ` · Read: ${esc(l[2])}` : ''}</p></article>`).join('')}<p class="hint">Written in our own words as study notes. Chapter numbers change by edition, so look for the title.</p></section>` : ''}`;
+}
+function tabs() { const cs = sorted(day()), c = cur(); $('#cases').innerHTML = cs.map((x, i) => btn('case:' + x.id, `<b>${i + 1}</b><span>${esc([x.f.start, x.f.proc || 'New case'].filter(Boolean).join(' '))}</span>`, 'ct', `aria-pressed="${x === c}"`)).join('') + btn('addcase', '+ Case', 'ct plus'); }
+function nav() { $('#steps').innerHTML = STEPS.map(([k, l]) => btn('step:' + k, l, 'st', step() === k ? 'aria-current="step"' : '')).join(''); const i = STEPS.findIndex(s => s[0] === step()); $('#bar').innerHTML = (i ? btn('step:' + STEPS[i - 1][0], 'Back', 'bk') : '') + (i < STEPS.length - 1 ? btn('step:' + STEPS[i + 1][0], 'Next: ' + STEPS[i + 1][1], 'nx') : '') + (i < STEPS.length - 1 ? btn('create', 'Create my plan sheets', 'go') : btn('save:1', 'Save my PDF', 'go')); }
+function render(focus) {
+  const c = cur(), a = document.activeElement?.id, y = scrollY; S.ui.c = c.id;
+  document.body.classList.toggle('editing', edit); $('#tname').textContent = 'Template: ' + tpl().name; $('#edit').textContent = edit ? 'Done editing' : 'Edit fields'; $('#edit').setAttribute('aria-pressed', edit);
+  $('#exnote').hidden = !day().ex; $('#upd').hidden = !(S.active !== 'shared' && (tpl().base || 0) < SHARED.v && S.ui.updNo !== SHARED.v);
+  tabs(); nav(); $('#form').innerHTML = (edit ? `<p class="ednote">Editing <b>${esc(tpl().name)}</b>. Changes save as you go, and your plans keep their text.</p>` : '') + ({ case: vCase, patient: vPatient, plan: vPlan, wrap: vWrap, sheets: vSheets }[step()])(c);
+  document.body.dataset.step = step(); $$('textarea', $('#form')).forEach(grow); scrollTo(0, y); const el = document.getElementById(focus || a); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); draw();
+}
+const rebox = id => { const b = tpl().boxes.find(x => x.id === id), el = $('#box-' + id); if (!b || !el) return render(); const a = document.activeElement?.dataset?.a; el.outerHTML = boxCard(cur(), b, true); $$('textarea', $('#box-' + id)).forEach(grow); if (a) $$('#box-' + id + ' [data-a]').find(x => x.dataset.a === a)?.focus({ preventScroll: true }); };
+const grow = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+let drawT; const drawSoon = () => { clearTimeout(drawT); drawT = setTimeout(draw, 220); };
+function draw() {
+  clearTimeout(drawT); const main = $('#mainprev'), side = $('#side'), wide = matchMedia('(min-width:1080px)').matches; if (!main && !wide) return;
+  const r = build(S.ui.pv !== 0), nz = Math.min(...r.sizes), warn = nz < 6 ? `<p class="warn">Text shrank to ${nz.toFixed(1)} pt to fit. Trim the longest case.</p>` : '';
+  const h = warn + r.pages.map((p, i) => `<button type="button" class="sheet" data-a="zoom:${i}" aria-label="Page ${i + 1}, tap to zoom">${SHEETS.svg(p)}</button>`).join('');
+  if (main) main.innerHTML = h; side.innerHTML = wide && !main ? h : '';
+}
+function status() { const el = $('#stat'); if (el) el.textContent = !store && !cloud ? 'Not saving here: this browser blocks storage. Save your PDF before you leave.' : cloud ? 'Saved to your private space, on all your devices' : 'Saved in this browser only'; }
+let toastT; function toast(m, u) { const t = $('#toast'); t.innerHTML = `<span>${esc(m)}</span>${u ? btn('undo', 'Undo') : ''}`; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), u ? 5000 : 3000); }
+
+/* ---------- Changing the template ---------- */
+function mine() { if (S.active !== 'shared') return tpl(); const t = clone(SHARED); t.id = 't' + uid(); t.base = SHARED.v; t.name = 'My template'; let n = 2; while (Object.values(S.tpls).some(x => x.name === t.name)) t.name = 'My template ' + n++; S.tpls[t.id] = t; S.active = t.id; toast('Saved as your own template: ' + t.name); return t; }
+const tbox = id => mine().boxes.find(b => b.id === id);
+function mergeShared() { const t = mine(); let n = 0; SHARED.boxes.forEach((b, i) => { const m = t.boxes.find(x => x.id === b.id); if (!m) { if (!t.rm.includes(b.id)) { t.boxes.splice(Math.min(i, t.boxes.length), 0, clone(b)); n++; } } else for (const k of b.chips) if (!m.chips.some(x => x.id === k.id) && !t.rm.includes(b.id + ':' + k.id)) { m.chips.push(clone(k)); n++; } }); for (const [k, s] of Object.entries(SHARED.starters)) if (!t.starters[k]) { t.starters[k] = clone(s); n++; } t.ref = clone(SHARED.ref); t.base = SHARED.v; return n; }
+
+/* ---------- Dialogs ---------- */
+const dlg = $('#dlg'); let dlgKind = '';
+function open(kind, html) { dlgKind = kind; $('#dbody').innerHTML = html; if (!dlg.open) dlg.showModal(); $('#dbody').scrollTop = 0; }
+const ask = (q, a, l) => open('ask', `<h2>${esc(q)}</h2><div class="tools">${btn(a, l, 'go')}${btn('close', 'Cancel', 'mini')}</div>`);
+const prompt1 = (q, a, l, ph = '', v = '') => { open('ask', `<h2>${esc(q)}</h2><form data-f="${esc(a)}"><input id="ans" value="${esc(v)}" placeholder="${esc(ph)}" aria-label="${esc(q)}" autocomplete="off"><div class="tools"><button class="go">${esc(l)}</button>${btn('close', 'Cancel', 'mini')}</div></form>`); $('#ans').focus(); };
+function library(q = '', by = S.ui.by || 'date') {
+  S.ui.by = by; const rows = Object.values(S.days).filter(d => d.cases.some(c => c.f.proc) || d.id === S.cur).flatMap(d => sorted(d).map((c, i) => ({ d, c, i, cat: c.f.cat || 'No type picked', staff: d.f.staff || 'No staff listed' }))).filter(r => !q || [mmdd(r.d.f.date), r.c.f.proc, r.cat, r.staff, r.c.f.surg, peek(r.c, 'big').t].join(' ').toLowerCase().includes(q.toLowerCase())).sort((a, b) => (b.d.f.date || '').localeCompare(a.d.f.date || '') || a.i - b.i);
+  const gs = {}; for (const r of rows) (gs[by === 'cat' ? r.cat : by === 'staff' ? r.staff : (r.d.f.date ? new Date(r.d.f.date + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : 'No date') + '\u0000' + r.d.id] ||= []).push(r);
+  const list = Object.entries(gs).map(([k, rs]) => `<section class="lg"><div class="hd"><h3>${esc(k.split('\u0000')[0])}</h3>${by === 'date' ? `<div class="tools">${btn('day:' + rs[0].d.id, rs[0].d.id === S.cur ? 'Open now' : 'Open day', 'mini')}${btn('delday:' + rs[0].d.id, 'Delete', 'mini')}</div>` : ''}</div>${rs.map(r => `<div class="lr"><button type="button" data-a="goto:${r.d.id}:${r.c.id}"><b>${esc(r.c.f.proc || 'New case')}</b><span>${esc([(r.c.f.age || '') + (r.c.f.sex || ''), by === 'date' ? r.cat : mmdd(r.d.f.date), r.d.f.staff ? 'Staff ' + r.d.f.staff : ''].filter(Boolean).join(' · '))}</span></button>${btn(`reuse:${r.d.id}:${r.c.id}`, 'Reuse plan', 'mini')}</div>`).join('')}</section>`).join('');
+  if (dlgKind === 'lib' && dlg.open && $('#llist')) { $('#llist').innerHTML = list || '<p class="hint">No match.</p>'; $$('[data-a^="by:"]', dlg).forEach(b => b.setAttribute('aria-pressed', b.dataset.a === 'by:' + by)); return; }
+  open('lib', `<div class="hd"><h2>My plans</h2>${btn('newday', '+ New day', 'go')}</div><input id="lq" type="search" placeholder="Search surgery, staff, condition" aria-label="Search plans" value="${esc(q)}"><div class="seg2" role="group" aria-label="Group by">${[['date', 'By date'], ['cat', 'By type'], ['staff', 'By staff']].map(([k, l]) => btn('by:' + k, l, 'seg', `aria-pressed="${by === k}"`)).join('')}</div><div id="llist">${list || '<p class="hint">Nothing saved yet.</p>'}</div><div class="tools">${btn('backup', 'Back up everything', 'mini')}<label class="mini fileb">Restore a backup<input type="file" id="fback" accept=".json,application/json,text/plain"></label>${btn('example', 'See an example day', 'mini')}</div><p class="hint">${cloud ? 'Your plans sync privately to your own Claude account. Other people with this link cannot see them.' : 'Your plans stay in this browser on this device. Nobody else can see them. Back up to move them.'}</p>`);
+}
+function templates() {
+  const t = tpl(), all = [SHARED, ...Object.values(S.tpls)], room = t.room.map(r => r[0] + ': ' + r[1]).join('\n'), ref = t.ref.map(([h, l]) => '# ' + h + '\n' + l.join('\n')).join('\n\n');
+  open('tpl', `<h2>Templates</h2><p class="hint">A template is the field names, options, room setup and Quick Reference. It never holds patient info.</p>${all.map(x => `<div class="lr"><button type="button" data-a="use:${x.id}" aria-pressed="${x.id === t.id}"><b>${esc(x.name)}</b><span>${x.id === 'shared' ? 'Shared with everyone who has this link' : 'Yours'}${x.id === t.id ? ' · in use' : ''}</span></button></div>`).join('')}
+  <div class="tools">${btn('editmode', 'Edit fields and options', 'go')}${btn('copytpl', 'Make a copy', 'mini')}${t.id !== 'shared' ? btn('rentpl', 'Rename', 'mini') + btn('deltpl', 'Delete', 'mini') : ''}</div>
+  ${owner && t.id !== 'shared' ? `<section class="pub"><h3>Publish for everyone</h3><p>Makes <b>${esc(t.name)}</b> the shared template on this link. People who made their own keep it and get offered your update.</p>${btn('pubask', 'Publish my template', 'go')}</section>` : ''}
+  <h3>Share this template</h3><div class="tools">${webLink ? btn('linktpl', 'Copy a link', 'mini') : ''}${btn('codetpl', 'Copy template code', 'mini')}${SITE_SRC ? btn('sitecopy', 'Download this app with my template', 'mini') : ''}</div>
+  <h3>Use someone else's</h3><form data-f="import"><textarea id="ans" rows="2" placeholder="Paste a template code here" aria-label="Template code"></textarea><div class="tools"><button class="mini">Add template</button></div></form>
+  <details><summary>Room setup checklist</summary><p class="hint">One per line, as Name: details. Prints on your Case Plan copy.</p><textarea data-b="troom" id="troom" rows="8" aria-label="Room setup">${esc(room)}</textarea></details>
+  <details><summary>Quick Reference page</summary><p class="hint">A line starting with # is a box title. Start a line with spaces to indent it. If you change a dose, check it against a source first.</p><textarea data-b="tref" id="tref" rows="14" aria-label="Quick Reference">${esc(ref)}</textarea></details>`);
+}
+const about = () => open('about', `<h2>About this tool</h2><p>Fill in your cases, tap <b>Create my plan sheets</b>, and get a Day Sheet or Case Plan as a PDF. No account needed.</p><p><b>Privacy.</b> ${cloud ? 'Your plans are kept in your private Claude storage and in this browser.' : 'What you type stays in this browser.'} Use age, sex and procedure only. Never enter names, DOD IDs, birthdays or record numbers.</p><p><b>Doses.</b> Dose buttons do the arithmetic from the standard ranges on the Quick Reference page. They are not orders. Confirm with your staff and check concentrations in Pyxis.</p><p><b>Status.</b> Resident-made and unofficial. Not a product of any hospital, service or program.</p>`);
+
+/* ---------- Saving files ---------- */
+let dl = null, owner = false, art = null, cloud = null; const framed = window.self !== window.top, webLink = !framed && /^https?:$/.test(location.protocol);
+async function saveFile(name, data, type) {
+  if (dl) { try { await dl.save({ filename: name, data }); toast('Saved ' + name); return true; } catch (e) { if (e?.code === 'declined') return false; if (e?.code === 'rate_limited') { toast('One moment, then try again.'); return false; } return null; } }
+  if (framed) return null;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('Saved ' + name); return true;
+}
+async function savePdf(m) { const r = build(m), n = fname(m), b = SHEETS.pdf(r.pages, n.slice(0, -4)); if (await saveFile(n, b, 'application/pdf') === null) { pictures(m); toast('This view cannot save PDFs, so here are the pages as pictures.'); } }
+function pictures(m = S.ui.pv !== 0) {
+  if (step() !== 'sheets') { S.ui.step = 'sheets'; render(); }
+  $('#picbox').innerHTML = `<p class="hint"><b>Press and hold</b> a page (or right-click) and choose Save. They print at full size.</p>` + build(m).pages.map((p, i) => `<img alt="Page ${i + 1}" src="${SHEETS.canvas(p, 3).toDataURL('image/png')}">`).join(''); $('#picbox').scrollIntoView({ block: 'start' });
+}
+async function copy(s, ok) { try { await navigator.clipboard.writeText(s); toast(ok); } catch { open('copy', `<h2>Copy this</h2><textarea id="ans" rows="10" readonly>${esc(s)}</textarea>`); $('#ans').select(); } }
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+async function pack(t) { const x = clone(t); delete x.ts; delete x.rm; for (const k of ['ref', 'room']) if (JSON.stringify(x[k]) === JSON.stringify(window.SHARED_DEFAULT[k])) delete x[k]; for (const b of x.boxes) for (const c of b.chips) if (!c.o.length) delete c.o; const raw = new TextEncoder().encode(JSON.stringify(x)); if (!window.CompressionStream) return 'MAP0.' + b64(raw); return 'MAP1.' + b64(new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())); }
+async function unpack(s) { const m = String(s).trim().match(/MAP([01])\.([\w-]+)/); if (!m) throw 0; const u = Uint8Array.from(atob(m[2].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)); const txt = m[1] === '0' ? new TextDecoder().decode(u) : await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); if (txt.length > 2e6) throw 0; const o = JSON.parse(txt); if (!Array.isArray(o.boxes)) throw 0; return norm(o); }
+function addTpl(t) { mark(); t.id = 't' + uid(); t.base = SHARED.v; t.ts = Date.now(); S.tpls[t.id] = t; S.active = t.id; save('tpl'); render(); toast('Using template: ' + t.name, 1); }
+const dayFromTpl = t => { const x = clone(t); delete x.ts; delete x.base; x.rm = []; x.id = 'shared'; x.v = SHARED.v + 1; return x; };
+
+/* ---------- Actions ---------- */
+const A = {
+  step: s => { S.ui.step = s; S.ui.open = undefined; render(); persist(); scrollTo(0, 0); }, create: () => { A.step('sheets'); }, undo, close: () => dlg.close(),
+  case: id => { S.ui.c = id; S.ui.open = undefined; render(); }, addcase: () => { mark(); const c = newCase(); c.f.surg = cur().f.surg || ''; cases().push(c); S.ui.c = c.id; S.ui.step = 'case'; save(); render('cf-proc'); },
+  dup: () => { mark(); const c = clone(cur()); c.id = uid(); c.f.start = ''; cases().push(c); S.ui.c = c.id; save(); render(); toast('Case copied', 1); }, delcase: () => { mark(); const i = cases().indexOf(cur()); cases().splice(i, 1); S.ui.c = cases()[Math.max(0, i - 1)].id; save(); render(); toast('Case deleted', 1); },
+  sex: x => { mark(); cur().f.sex = cur().f.sex === x ? '' : x; save(); render(); }, wb: k => { mark(); cur().wb = k; save(); rebox('i'); },
+  open: id => { S.ui.all = false; S.ui.open = (S.ui.open ?? tpl().boxes.find(b => on(b) && b.g === { patient: 'patient', plan: 'plan', wrap: 'end' }[step()])?.id) === id ? null : id; if (S.ui.open === null) S.ui.open = '-'; const y = $('#box-' + id).getBoundingClientRect().top; render(); scrollBy(0, $('#box-' + id).getBoundingClientRect().top - y); }, all: () => { S.ui.all = !S.ui.all; render(); },
+  next: id => { const g = tpl().boxes.find(b => b.id === id).g, bs = tpl().boxes.filter(b => b.g === g && on(b)), n = bs[bs.findIndex(b => b.id === id) + 1]; if (n) { S.ui.all = false; S.ui.open = n.id; render(); const el = $('#box-' + n.id); scrollTo(0, scrollY + el.getBoundingClientRect().top - $('#stick').offsetHeight - 10); $('.bh', el).focus({ preventScroll: true }); } else if (step() === 'patient') { S.ui.open = '-'; render('vt-big'); $('#vt-big').scrollIntoView({ block: 'center' }); } else A.step(step() === 'plan' ? 'wrap' : 'sheets'); },
+  chip: (b, i) => { mark(); const v = val(cur(), b), k = tpl().boxes.find(x => x.id === b)?.chips.find(q => q.id === i); if (v.c[i]) delete v.c[i]; else v.c[i] = { l: k?.l || i, d: '', k: [] }; save(); rebox(b); }, opt: (b, i, ...r) => { mark(); let o = r.join(':'); if (o[0] === '#') o = +o.slice(1); const x = val(cur(), b).c[i]; x.k = x.k || []; x.k = x.k.includes(o) ? x.k.filter(q => q !== o) : [...x.k, o]; save(); rebox(b); },
+  note: (b, i) => { S.ui.note = b + ':' + i; rebox(b); $('#vd-' + b + '-' + i)?.focus(); },
+  addchip: b => prompt1('New option', 'addchip:' + b, 'Add', 'what the button should say'), delchip: (b, i) => { mark(); const t = mine(), x = t.boxes.find(q => q.id === b); x.chips = x.chips.filter(k => k.id !== i); t.rm.push(b + ':' + i); S.ui.ed = b; save('tpl'); render(); toast('Option deleted', 1); },
+  addbox: g => prompt1('New field', 'addbox:' + g, 'Add', 'field name'), delbox: b => { mark(); const t = mine(); t.boxes = t.boxes.filter(x => x.id !== b); t.rm.push(b); save('tpl'); render(); toast('Field deleted', 1); }, hide: b => { mark(); const x = tbox(b); if (x.off) delete x.off; else x.off = 1; save('tpl'); render(); },
+  mv: (b, n) => { mark(); const t = mine(), x = t.boxes.find(q => q.id === b), same = t.boxes.filter(q => q.g === x.g), o = same[same.indexOf(x) + +n]; if (!o) return; const i = t.boxes.indexOf(x), j = t.boxes.indexOf(o); t.boxes[i] = o; t.boxes[j] = x; save('tpl'); render(); $('#box-' + b).scrollIntoView({ block: 'center' }); },
+  addf: () => prompt1('New patient field', 'addf', 'Add', 'e.g. Code status'), delf: id => { mark(); const t = mine(); t.fields = t.fields.filter(f => f.id !== id); save('tpl'); render(); },
+  editmode: () => { dlg.close(); edit = true; if (step() === 'sheets') S.ui.step = 'patient'; render(); }, edit: () => { edit = !edit; if (edit && step() === 'sheets') S.ui.step = 'patient'; render(); scrollTo(0, 0); },
+  st: k => { mark(); const c = cur(); if (c.st === k) { c.st = ''; save(); return render(); } const b = window.STARTERS[k], t = tpl(); if (b) for (const [bx, ids] of Object.entries(b.c)) { const x = t.boxes.find(q => q.id === bx); if (!x) continue; const v = val(c, bx); for (const i of ids) { const ch = x.chips.find(q => q.id === i); if (ch && !v.c[i]) v.c[i] = { l: ch.l, d: '', k: [] }; } } else for (const [bx, s] of Object.entries(t.starters[k].v)) { const v = val(c, bx); v.c = { ...clone(s.c), ...v.c }; if (s.t && !v.t) v.t = s.t; } c.st = k; save(); render(); toast('Plan options ticked. Pick your doses in Plan.', 1); },
+  savest: () => prompt1('Name this usual plan', 'savest', 'Save', 'e.g. TIVA sinus case', cur().f.proc || ''),
+  autobig: () => { mark(); const c = cur(), t = tpl(), neg = /^(no |denies|none|confirm|>4|nkda|cbc|bmp|ga before|grade|easy mask|prior tube|ekg|echo|ordered)/i, o = []; for (const b of t.boxes.filter(b => b.g === 'patient' && on(b) && b.id !== 'labs')) for (const i of chosen(c, b)) { const s = chipText(c, { ...b, sep: b.id === 'meds' ? ': ' : ', ' }, i, peek(c, b.id).c[i]); if (!neg.test(s)) o.push(s); } if (peek(c, 'meds').c.nkda) o.push('NKDA'); val(c, 'big').t = o.join(' · '); save(); render('vt-big'); if (!o.length) toast('Tick some history first.'); },
+  fmt: k => { S.ui.fmt = k; persist(); render(); }, pv: n => { S.ui.pv = +n; render(); }, room: () => { S.ui.room = !S.ui.room; render(); }, save: n => savePdf(n === '1'), pics: () => pictures(), copytext: () => copy(asText(S.ui.pv !== 0), 'Copied. Paste it into your message.'),
+  fix: i => { const x = checks()[+i]; if (!x) return; const m = x.c.match(/Case (\d+)/); if (m) S.ui.c = sorted(day())[+m[1] - 1].id; S.ui.step = x.step; S.ui.all = false; S.ui.open = x.box; render(); const el = x.box && $('#box-' + x.box); el ? scrollTo(0, scrollY + el.getBoundingClientRect().top - $('#stick').offsetHeight - 10) : scrollTo(0, 0); },
+  zoom: i => { const p = build(S.ui.pv !== 0).pages[+i]; open('zoom', `<div class="zoom">${SHEETS.svg(p)}</div>`); dlg.classList.add('wide'); },
+  lib: () => library(), by: k => library($('#lq').value, k), day: id => { S.cur = id; S.ui.c = null; S.ui.step = 'case'; dlg.close(); render(); persist(); }, goto: (d, c) => { S.cur = d; S.ui.c = c; S.ui.step = 'case'; dlg.close(); render(); persist(); }, newday: () => { mark(); const d = newDay(day()); S.days[d.id] = d; S.cur = d.id; S.ui.c = null; S.ui.step = 'case'; S.ui.dayOpen = true; dlg.close(); save(); render(); },
+  delday: id => ask('Delete this day and its cases?', 'delday2:' + id, 'Delete'), delday2: id => { mark(); delete S.days[id]; S.del['day-' + id] = Date.now(); dirty.add('day-' + id); if (!Object.keys(S.days).length) { const d = newDay(); S.days[d.id] = d; } if (!S.days[S.cur]) { S.cur = Object.keys(S.days)[0]; S.ui.c = null; } persist(); render(); library(); toast('Day deleted', 1); },
+  reuse: (d, c) => { mark(); const o = S.days[d].cases.find(x => x.id === c), n = newCase(), t = tpl(); n.f = { proc: o.f.proc || '', cat: o.f.cat || '', pos: o.f.pos || '', surg: o.f.surg || '' }; n.st = o.st; for (const b of t.boxes) if (b.g !== 'patient' && b.id !== 'recheck' && o.v[b.id]) n.v[b.id] = clone(o.v[b.id]); const e = cases().find(x => !x.f.proc && !Object.values(x.v).some(v => v.t || Object.keys(v.c).length)); if (e) cases()[cases().indexOf(e)] = n; else cases().push(n); S.ui.c = n.id; S.ui.step = 'case'; dlg.close(); save(); render(); toast('Plan reused. Patient fields are blank.', 1); },
+  backup: () => { const s = JSON.stringify({ map: 1, days: S.days, tpls: S.tpls, active: S.active }); saveFile('My Anesthesia Plan backup.json', s, 'application/json').then(r => r === null && copy(s, 'Backup copied. Paste it into a note.')); },
+  example: () => { mark(); const e = clone(window.EXAMPLE), d = newDay(); d.ex = 1; d.f = { ...d.f, ...e.f }; d.cases = e.cases.map(x => { const v = {}; for (const [k, b] of Object.entries(x.v)) { v[k] = { t: b.t || '', c: {} }; for (const [i, q] of Object.entries(b.c || {})) v[k].c[i] = { l: SHARED.boxes.find(z => z.id === k)?.chips.find(z => z.id === i)?.l || i, d: q.d || '', k: (q.k || []).filter(Boolean).map(z => /^[\d.]+$/.test(z) && SHARED.boxes.find(y => y.id === k)?.chips.find(y => y.id === i)?.dose ? +z : z) }; } return { id: uid(), f: x.f, wb: 'a', st: x.st, v }; }); S.days[d.id] = d; S.cur = d.id; S.ui.c = null; S.ui.step = 'case'; if (dlg.open) dlg.close(); save(); render(); },
+  exout: () => { mark(); const id = S.cur; delete S.days[id]; S.del['day-' + id] = Date.now(); dirty.add('day-' + id); const e = Object.values(S.days).sort((a, b) => b.ts - a.ts)[0] || newDay(); S.days[e.id] = e; S.cur = e.id; S.ui.c = null; S.ui.step = 'case'; save(); render(); },
+  tpls: () => templates(), use: id => { mark(); S.active = id; persist(); render(); templates(); }, copytpl: () => { mark(); const t = clone(tpl()); t.id = 't' + uid(); t.name = 'Copy of ' + t.name; t.base = SHARED.v; S.tpls[t.id] = t; S.active = t.id; save('tpl'); render(); templates(); }, rentpl: () => prompt1('Rename template', 'rentpl', 'Save', '', tpl().name), deltpl: () => ask(`Delete "${tpl().name}"?`, 'deltpl2', 'Delete'), deltpl2: () => { mark(); const id = S.active; delete S.tpls[id]; S.del['tpl-' + id] = Date.now(); dirty.add('tpl-' + id); S.active = 'shared'; persist(); render(); templates(); toast('Template deleted', 1); },
+  codetpl: async () => copy(await pack(tpl()), 'Template code copied. They paste it under Templates.'), linktpl: async () => copy(location.href.split('#')[0] + '#t=' + await pack(tpl()), 'Link copied. It opens this site with your template.'),
+  sitecopy: () => { const j = JSON.stringify(dayFromTpl(tpl())).replace(/</g, '\\u003c'), tag = '<script type="application/json" id="shared-template">', i = SITE_SRC.indexOf(tag), e = SITE_SRC.indexOf('<\/script>', i); saveFile('my-anesthesia-plan.html', SITE_SRC.slice(0, i) + tag + j + SITE_SRC.slice(e), 'text/html'); },
+  updsee: () => { mark(); const n = mergeShared(); save('tpl'); render(); toast(n ? `Added ${n} new fields or options to yours` : 'You already have everything', 1); }, updno: () => { S.ui.updNo = SHARED.v; persist(); render(); },
+  pubask: () => ask('Publish this template to everyone who has the link?', 'pub', 'Publish'), pub: async () => { persist(); const t = dayFromTpl(tpl()), old = S.active; dlg.close(); toast('Publishing...'); try { S.active = 'shared'; persist(); await art.publish(window.PAGE(JSON.stringify(t).replace(/</g, '\\u003c'))); } catch (e) { S.active = old; persist(); toast(e?.code === 'conflict' ? 'The page changed meanwhile. It will reload; publish again.' : 'Could not publish. Nothing changed.'); } },
+  about, other: () => { closeList(); $('#cf-cat').focus(); }
+};
+const FORMS = {
+  addchip: (v, b) => { mark(); const x = tbox(b), k = parseChip(v); while (x.chips.some(q => q.id === k.id)) k.id = 'c' + uid(); x.chips.push(k); S.ui.ed = b; if (!edit) val(cur(), b).c[k.id] = { l: k.l, d: '', k: [] }; save('tpl'); save(); render(); },
+  addbox: (v, g) => { mark(); const t = mine(), id = 'f' + uid(), b = { id, g, label: v, title: v.toUpperCase(), hint: '', chips: [], ...(g === 'end' ? { list: 1, side: 'L', mark: '•' } : {}) }; let i = -1; t.boxes.forEach((x, j) => { if (x.g === g) i = j; }); t.boxes.splice(i + 1, 0, b); S.ui.ed = id; save('tpl'); render(); $('#box-' + id).scrollIntoView({ block: 'center' }); },
+  addf: v => { mark(); mine().fields.push({ id: 'x' + uid(), l: v, x: 1 }); save('tpl'); render(); }, rentpl: v => { mark(); mine().name = v; save('tpl'); render(); templates(); return 1; },
+  savest: v => { mark(); const c = cur(), t = mine(), k = 's' + uid(), o = {}; for (const b of t.boxes) if (b.g !== 'patient' && b.id !== 'recheck' && !b.mine && c.v[b.id]) { o[b.id] = clone(c.v[b.id]); for (const q of Object.values(o[b.id].c)) if (q.d && /\d/.test(q.d)) q.d = ''; } t.starters[k] = { name: v, v: normV(o) }; c.st = k; save('tpl'); save(); render(); toast('Saved to your usual plans', 1); },
+  import: async v => { try { addTpl(await unpack(v)); } catch { toast('That code did not work. Copy the whole thing and try again.'); return 1; } }
+};
+function closeList() { const l = $('#plist'); if (l) { l.innerHTML = ''; l.classList.remove('on'); $('#cf-proc').setAttribute('aria-expanded', 'false'); } }
+function procList() {
+  const q = ($('#cf-proc').value || '').toLowerCase().trim(), cat = cur().f.cat, l = $('#plist'), ws = q.split(/\s+/).filter(Boolean), h = []; let n = 0; const own = {}; for (const d of Object.values(S.days)) for (const c of d.cases) if (c.f.cat && c.f.proc && c !== cur()) (own[c.f.cat] ||= new Set()).add(c.f.proc);
+  for (const [k, ps] of Object.entries(window.PROCS)) { if (!q && cat && k !== cat) continue; const all = [...ps, ...[...(own[k] || [])].filter(p => !ps.some(x => x[0] === p)).map(p => [p])], m = all.map((p, i) => [p, i]).filter(([p]) => ws.every(w => (p[0] + ' ' + k).toLowerCase().includes(w))); if (!m.length) continue; h.push(`<h5>${esc(k)}</h5>` + m.slice(0, q ? 5 : cat ? 14 : 3).map(([p]) => { n++; return `<button type="button" role="option" data-a="proc:${esc(k.replace(/:/g, ''))}:0" data-p="${esc(p[0])}" data-k="${esc(k)}">${esc(p[0])}</button>`; }).join('')); }
+  l.innerHTML = h.join('') + (q ? `<button type="button" data-a="other">Other: keep "${esc($('#cf-proc').value.trim())}" and pick the type</button>` : ''); l.classList.add('on'); $('#cf-proc').setAttribute('aria-expanded', 'true');
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) { if (!e.target.closest('.pick')) closeList(); return; } const [k, ...r] = b.dataset.a.split(':');
+  if (k === 'proc') { mark(); const c = cur(), o = window.PROCS[b.dataset.k]?.find(p => p[0] === b.dataset.p); c.f.proc = b.dataset.p; c.f.cat = b.dataset.k; if (o?.[1] && !c.f.pos) c.f.pos = o[1]; save(); render('cf-start'); return; }
+  A[k]?.(...r);
+});
+let typing = null;
+document.addEventListener('focusin', e => { typing = null; if (e.target.id === 'cf-proc') { procList(); const y = e.target.getBoundingClientRect().top; if (innerWidth < 700 && y > 240) scrollBy(0, y - 170); } });
+document.addEventListener('input', e => {
+  const el = e.target, b = el.dataset.b; if (el.id === 'lq') return library(el.value); if (!b) return; if (typing !== b) { mark(); typing = b; } if (el.tagName === 'TEXTAREA') grow(el);
+  const [k, x, y, z] = b.split(':'), v = el.value;
+  if (k === 'df') { day().f[x] = v; save(); } else if (k === 'cf') { cur().f[x] = v; save(); if (x === 'proc') { procList(); tabs(); } if (['wt', 'ht', 'age'].includes(x)) { const f = cur().f, bm = bmi(f), i = ibw(f); $('#calc').textContent = [/lb/i.test(f.wt || '') && kg(f) ? g3(kg(f)) + ' kg' : '', bm ? 'BMI ' + bm.toFixed(1) : '', i ? `ideal ${i.toFixed(0)} kg` : ''].filter(Boolean).join(' · '); } }
+  else if (k === 'vt') { val(cur(), x).t = v; save(); sum(x); } else if (k === 'vd') { val(cur(), x).c[y].d = v; save(); sum(x); }
+  else { const was = S.active; const t = mine(); if (k === 'tb') t.boxes.find(q => q.id === x)[y] = v; else if (k === 'tc') { const c = t.boxes.find(q => q.id === x).chips.find(q => q.id === y); if (z === 'l') c.l = v; else if (c.d !== undefined) c.d = v; else c.o = v.split(';').map(s => s.trim()).filter(Boolean); } else if (k === 'th') t.heads[x] = v; else if (k === 'tl') t[x].find(q => q.id === y).l = v; else if (k === 'tv') { const f = t[x].find(q => q.id === y); if (el.checked) delete f.off; else f.off = 1; } else if (k === 'tw') t.writein = v.split(',').map(s => s.trim()).filter(Boolean).slice(0, 8); else if (k === 'troom') t.room = v.split('\n').filter(s => s.trim()).map(s => { const i = s.indexOf(':'); return i < 0 ? [s.trim(), ''] : [s.slice(0, i).trim(), s.slice(i + 1).trim()]; }); else if (k === 'tref') { t.ref = []; for (const l of v.split('\n')) { if (/^#/.test(l)) t.ref.push([l.replace(/^#\s*/, ''), []]); else if (l.trim() && t.ref.length) t.ref[t.ref.length - 1][1].push(l.replace(/\s+$/, '')); } } save('tpl'); if (was !== S.active) $('#tname').textContent = 'Template: ' + t.name; }
+});
+const sum = id => { const el = $('#box-' + id + ' .sum'), b = tpl().boxes.find(q => q.id === id); if (el && b) { const l = lines(cur(), b); el.textContent = l.join(' · '); $('#box-' + id + ' .bh i').className = l.length ? 'ok' : ''; } };
+document.addEventListener('change', async e => { const el = e.target; if (el.dataset.b === 'cf:start') { tabs(); $('#form h2').textContent = 'Case ' + (sorted(day()).indexOf(cur()) + 1); } if (el.id === 'fback' && el.files[0]) { try { const o = JSON.parse(await el.files[0].text()); if (!o.map) throw 0; mark(); for (const [k, d] of Object.entries(o.days || {})) if (okId(k)) { const n = normDay(d, k); if (!S.days[k] || S.days[k].ts < n.ts) { S.days[k] = n; dirty.add('day-' + k); } } for (const [k, t] of Object.entries(o.tpls || {})) if (okId(k) && !S.tpls[k]) { S.tpls[k] = { ...norm(t), id: k, ts: Date.now() }; dirty.add('tpl-' + k); } persist(); render(); dlgKind = ''; library(); toast('Backup restored', 1); } catch { toast('That file is not a backup from this app.'); } } });
+document.addEventListener('submit', async e => { e.preventDefault(); const f = e.target.dataset.f; if (!f) return; const [k, ...r] = f.split(':'), v = $('#ans', e.target).value.trim(); if (!v) return; if (k !== 'import') dlg.close(); if (!await FORMS[k](v, ...r) && k === 'import') dlg.close(); });
+document.addEventListener('toggle', e => { const k = e.target.dataset?.ed; if (!k) return; if (k === 'day') S.ui.dayOpen = e.target.open; else if (k === 'more') S.ui.more = e.target.open; else if (e.target.open) S.ui.ed = k; $$('textarea', e.target).forEach(grow); }, true);
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === 'z' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); undo(); } if (e.key === 'Escape') closeList(); if (e.target.id === 'cf-proc' && e.key === 'ArrowDown') { e.preventDefault(); $('#plist button')?.focus(); } else if (e.target.closest?.('#plist') && /Arrow(Up|Down)/.test(e.key)) { e.preventDefault(); const l = $$('#plist button'), i = l.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1); (l[i] || $('#cf-proc')).focus(); } });
+dlg.addEventListener('close', () => { dlg.classList.remove('wide'); dlgKind = ''; }); dlg.addEventListener('click', e => e.target === dlg && dlg.close());
+let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; draw(); } });
+
+/* ---------- Private sync, only when opened inside Claude by someone signed in ---------- */
+let pushing = false, col = null;
+async function cloudPush() { if (!col || pushing || !dirty.size) return; pushing = true; try { while (dirty.size) { const id = [...dirty][0]; dirty.delete(id); const day = id.startsWith('day-'), o = (day ? S.days : S.tpls)[id.slice(4)]; if (o?.ex) continue; await col.doc(id).set(o ? { ts: o.ts || 1, j: JSON.stringify(o) } : { ts: S.del[id] || Date.now(), del: true }); } cloud = true; } catch (e) { if (e?.code !== 'unavailable' && e?.code !== 'resource_exhausted') { col = null; cloud = null; } } pushing = false; status(); }
+function pull(snap) {
+  let ch = false; const seen = new Set(), busy = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
+  for (const d of snap.docs) { const x = d.data(), id = d.id, isDay = id.startsWith('day-'), k = id.slice(4), m = isDay ? S.days : S.tpls; if (!okId(k)) continue; seen.add(id); if (x.del) { if (m[k] && (m[k].ts || 1) < x.ts) { delete m[k]; ch = true; } continue; } if ((S.del[id] || 0) > x.ts) { dirty.add(id); continue; } if (!m[k] || (m[k].ts || 1) < x.ts) { if (busy && isDay && k === S.cur) continue; try { const o = JSON.parse(x.j); m[k] = isDay ? normDay(o, k) : { ...norm(o), id: k, ts: x.ts }; ch = true; } catch { } } else if ((m[k].ts || 1) > x.ts) dirty.add(id); }
+  if (!snap.metadata.fromCache) { for (const k in S.days) if (!seen.has('day-' + k) && S.days[k].cases.some(c => c.f.proc)) dirty.add('day-' + k); for (const k in S.tpls) if (!seen.has('tpl-' + k)) dirty.add('tpl-' + k); }
+  if (!S.days[S.cur]) S.cur = Object.keys(S.days)[0] || (d => (S.days[d.id] = d).id)(newDay()); if (!S.tpls[S.active]) S.active = 'shared'; if (ch) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } if (!busy) render(); } cloudPush();
+}
+async function inClaude() {
+  if (!window.claude?.use) return; const use = n => window.claude.use(n).catch(() => null);
+  use('downloads').then(x => { dl = x; });
+  const [db, user, a] = await Promise.all([use('db'), use('user'), use('artifact')]); art = a; owner = !!a && !!(await user?.isOwner?.().catch(() => false));
+  const id = await user?.id?.().catch(() => null); if (!db || !id) return; col = db.collection('data/users/' + id); col.onSnapshot(s => { if (!s.metadata.fromCache) { cloud = true; status(); } pull(s); }, () => { col = null; cloud = null; status(); });
+}
+
+/* ---------- Start ---------- */
+const css = document.createElement('style'); css.textContent = Object.entries(window.UIFONTS).map(([w, b]) => `@font-face{font-family:Atkinson;font-weight:${w};src:url(data:font/woff2;base64,${b})}`).join('') + `@font-face{font-family:SheetC;src:url(data:font/ttf;base64,${window.FONTS.C.b64})}@font-face{font-family:SheetCB;src:url(data:font/ttf;base64,${window.FONTS.CB.b64})}`; document.head.append(css); document.fonts?.load('10px SheetC'); document.fonts?.load('10px SheetCB');
+function start(hot) {
+  boot(hot?.S || saved); if (S.active === 'shared') S.seen = SHARED.v; render(); status(); undoBtn(); inClaude();
+  const m = location.hash.match(/^#t=(MAP[01]\.[\w-]+)/); if (m) { history.replaceState(null, '', location.pathname + location.search); unpack(m[1]).then(t => { window.PENDING = t; open('ask', `<h2>Use the template "${esc(t.name)}"?</h2><p>Someone shared it with you. It adds to your templates and changes none of your plans. Doses and options in it are theirs, so check them.</p><div class="tools">${btn('take', 'Use this template', 'go')}${btn('close', 'No thanks', 'mini')}</div>`); }).catch(() => toast('That template link is broken. Ask for a new one.')); }
+}
+A.take = () => { dlg.close(); addTpl(window.PENDING); };
+window.claude?.hot?.snapshot?.(() => ({ S }));
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data);
+window.__map = { LINKS: window.LINKS,  get S() { return S; }, model, asText, checks, build, norm, pack, unpack, SHARED, peds };
+}
