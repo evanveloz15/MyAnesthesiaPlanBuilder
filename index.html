@@ -95,6 +95,7 @@ dialog{border:0;border-radius:14px;padding:0;width:min(640px,calc(100vw - 24px))
 @media(max-width:420px){.st{font-size:14.5px;padding:0 7px}.ce{grid-template-columns:minmax(0,1fr) 44px}.ce>:nth-child(2){grid-row:2;grid-column:1}.ce{padding-bottom:8px;border-bottom:1px solid var(--line)}}
 .unit{display:grid;grid-template-columns:minmax(0,1fr) 58px;gap:6px}.unit .seg{padding:0}
 .big b{font-size:18px}
+.wp{border:1.5px solid var(--line);border-radius:12px;padding:4px 14px}.wp summary span{font-weight:400;color:var(--soft);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wp summary b{flex:none}.wp[open] summary span{display:none}.wpb{display:grid;gap:10px;padding-bottom:14px}.wpb h3{font-size:16px}.wpb h3 small{font-weight:400;color:var(--soft);font-size:14px}.wpb .chip:not([aria-pressed=true]){color:var(--soft);text-decoration:line-through}.wpb .mini{justify-self:start}.chip.sm{font-size:14px;padding:4px 12px}
 </style></head><body>
 <header><div class="ti"><h1>My Anesthesia Plan</h1><p id="tname"></p></div><button type="button" data-a="undo" id="undo" disabled>Undo</button><div class="hb"><button type="button" data-a="lib">My plans</button><button type="button" data-a="tpls">Templates</button><button type="button" data-a="edit" id="edit">Edit fields</button></div></header>
 <section aria-label="Notices"><div class="ban" id="old" hidden><span id="oldt"></span><button type="button" data-a="newday">Start a new day</button><button type="button" data-a="oldno">Keep it</button></div>
@@ -755,16 +756,20 @@ function daySize(cs, mine, room) { const pw = grid(cols(cs.length)); let s = 8.6
 function folds(n, ops) { const pw = grid(n); for (let k = 1; k < n; k++) { const x = M + k * pw + (k - .5) * G; ops.push(L(x, Y0 - 2, x, H - M, LINE, .4, [2, 3])); } ops.push(L(M, MIDY, W - M, MIDY, LINE, .4, [2, 3])); }
 function topline(a, b, ops) { ops.push(T(M, M + 7, a, 8, 'CB')); let z = 6.5; while (z > 4.5 && tw(clean(b), 'C', z) > W - 2 * M - tw(clean(a), 'CB', 8) - 14) z -= .1; ops.push(T(W - M, M + 7, b, z, 'C', '#000000', 'r')); }
 function daySheet(d, { mine, room }) {
-  const n = d.cases.length, per = n === 5 || n === 6 ? 3 : 4, pages = [], sizes = [];
+  const n = d.cases.length, per = n === 5 || n === 6 ? 3 : 4, pages = [], sizes = []; let front = false;
   for (let i = 0; i < n; i += per) {
     const cs = d.cases.slice(i, i + per), nc = cols(cs.length), s = daySize(cs, mine, room), pw = grid(nc), ops = []; sizes.push(s);
     topline(`${d.date} · ${d.crew}${d.crew ? ' · ' : ''}${n > 1 ? `cases ${cs[0].n}–${cs[cs.length - 1].n} of ${n}` : 'case 1 of 1'}`, mine ? (d.goal ? 'Goal for the day: ' + d.goal : '') : 'De-identified: age, sex, procedure only', ops);
     cs.forEach((c, j) => flow(panel(c, s, pw, mine, room), M + j * (pw + G), ops));
-    for (let j = cs.length; j < nc; j++) { const x = M + j * (pw + G); ops.push(R(x, Y0, pw, 14, GREY), T(x + 4, Y0 + 10, 'NOTES', 8, 'CB')); for (const [a, b] of halves) for (let y = a + (a === Y0 ? 34 : 18); y < b; y += 20) ops.push(L(x, y, x + pw, y, '#bbbbbb', .4)); }
+    // spare panels: a trimmed drug reference goes here when it fits, which saves the second page; the rest is ruled for notes
+    const slots = []; for (let j = cs.length; j < nc; j++) for (const [a, b] of halves) slots.push([M + j * (pw + G), a, b]);
+    const fr = mine && d.trim && i + per >= n && slots.length ? refWith(d, d.peds) : []; let fz = 9, ends = slots.map(q => q[1]);
+    if (fr.length) { while (fz >= 7.5 && !place(refBlocks(fr, fz, pw), slots, fz * .7).ok) fz -= .1; if (fz >= 7.5) { ends = place(refBlocks(fr, fz, pw), slots, fz * .7, ops).ends; front = true; } }
+    slots.forEach(([x, a, b], k) => { const used = ends[k] > a, top = a === Y0; if (top && !used) ops.push(R(x, Y0, pw, 14, GREY), T(x + 4, Y0 + 10, 'NOTES', 8, 'CB')); for (let y = used ? ends[k] + 20 : a + (top ? 34 : 18); y < b; y += 20) ops.push(L(x, y, x + pw, y, '#bbbbbb', .4)); });
     folds(nc, ops); pages.push({ w: W, h: H, ops });
   }
-  if (mine && d.ref.length) { const r = refPage(d, d.peds); pages.push(r); sizes.ref = r.size; }
-  return { pages, sizes };
+  if (mine && !front && (d.ref.length || d.peds.length)) { const r = refPage(d, d.peds); pages.push(r); sizes.ref = r.size; }
+  return { pages, sizes, front };
 }
 function refBlocks(ref, fs, pw, band) {
   return ref.map(([t, ls]) => {
@@ -776,7 +781,7 @@ function place(bs, slots, gapH, ops) { let i = 0; const ends = slots.map(s => s[
 const refWith = (d, peds) => [...peds, ...d.ref];
 function refPage(d, peds) {
   const pw = grid(3), slots = [0, 1, 2].flatMap(i => halves.map(([a, b]) => [M + i * (pw + G), a, b])), ref = refWith(d, peds); let fs = 9; while (fs > 3 && !place(refBlocks(ref, fs, pw), slots, fs * .7).ok) fs -= .1;
-  const ops = []; topline('QUICK REFERENCE · adult' + (peds.length ? ' + child box' : ''), 'Typical ranges · confirm concentrations in Pyxis / pump library and staff preference', ops);
+  const ops = []; topline(d.ref.length ? 'QUICK REFERENCE · adult' + (peds.length ? ' + child box' : '') : 'CHILD EMERGENCY DOSES', 'Typical ranges · confirm concentrations in Pyxis / pump library and staff preference', ops);
   place(refBlocks(ref, fs, pw), slots, fs * .7, ops); folds(3, ops); return { w: W, h: H, ops, size: fs };
 }
 
@@ -793,7 +798,7 @@ const ld = z => z * 1.143, itemLines = (it, w, z) => it.flatMap(t => wrap(t, w -
 function casePage(c, d, z, showRoom) {
   const ops = []; let ok = true;
   const sides = { L: [], R: [], B: [] }; c.boxes.forEach(b => b.side && sides[b.side]?.push(b));
-  const comL = itemLines(c.big, RX1 - LX0, z), comH = HB + Math.max(19, comL.length * ld(z) + 4), COM = [106, 106 + comH], TP = COM[1] + 15;
+  const comL = itemLines(c.big, RX1 - LX0, z), comH = HB + Math.max(19, comL.length * ld(z) + 4), COM = [106, 106 + comH], TP = (c.noBig ? 102 : COM[1]) + 15;
   const bot = []; let yb = 786.5;
   for (const b of [...sides.B].reverse()) { const half = Math.ceil(b.l.length / 2), w = (RX1 - LX0) / 2, a = itemLines(b.l.slice(0, half), w, z), e = itemLines(b.l.slice(half), w, z), h = HB + Math.max(41, Math.max(a.length, e.length) * ld(z) + 5); bot.push([b, yb - h, yb, a, e]); yb -= h + GP; }
   const rz = 6.3, rl = 7, rcol = i => { const x0 = i ? (LX0 + RX1) / 2 + 4 : LX0 + 4, x1 = i ? RX1 - 4 : (LX0 + RX1) / 2 - 4, half = Math.ceil(d.room.length / 2); return [x0, x1, i ? d.room.slice(half) : d.room.slice(0, half)]; };
@@ -803,7 +808,9 @@ function casePage(c, d, z, showRoom) {
     for (const [out] of cols) for (const [x, tx, y, lab, lw, f1, rest] of out) ops.push(R(x, y0 + y - 4.6, 5.2, 5.2, null, INK, .6), T(tx, y0 + y, lab, rz, 'CB'), T(tx + lw, y0 + y, f1, rz), ...rest.map((q, i) => T(tx, y0 + y + rl * (i + 1), q, rz)));
     yb = y0 - GP;
   }
-  for (const [col, x0, x1] of [[sides.L, LX0, LX1], [sides.R, RX0, RX1]]) {
+  // with one side switched off, the other takes the full width
+  if (!sides.L.length !== !sides.R.length) sides.wide = 1;
+  for (const [col, x0, x1] of [[sides.L, LX0, sides.wide ? RX1 : LX1], [sides.R, sides.wide ? LX0 : RX0, RX1]]) {
     if (!col.length) continue;
     const ls = col.map(b => itemLines(b.l, x1 - x0, z)), need = ls.map(l => l.length * ld(z) + 3.2), spare = (yb - TP - col.length * HB - (col.length - 1) * GP - need.reduce((a, b) => a + b, 0)) / col.length; if (spare < 0) ok = false;
     let y = TP; col.forEach((b, i) => { const h = HB + need[i] + Math.max(spare, 0); ops.push(...frame(x0, x1, y, y + h, b.title, b.hint), ...ls[i].map((q, j) => T(x0 + 4, y + HB + z + 1.2 + ld(z) * j, q, z))); y += h + GP; });
@@ -814,22 +821,22 @@ function casePage(c, d, z, showRoom) {
     const t = lab || (c.hl[k] || k).toUpperCase(), lw = tw(clean(t), 'C', 6.3), val = clean(c.h[k] || ''); let q = z; while (q > 3.5 && tw(val, 'C', q) > x1 - x0 - lw - 4) q -= .1;
     ops.push(T(x0, y, t, 6.3, 'C', MID), L(x0 + lw + 2, y + 2, x1, y + 2, MID, .5), ...(val ? [T(x0 + lw + 4, y - 1.6 + (z - q) * .2, val, q)] : []));
   }
-  ops.push(...frame(LX0, RX1, COM[0], COM[1], 'PATIENT SUMMARY · BIG PICTURE', 'for presenting: age, sex, procedure, then every condition in one place'), ...comL.map((q, i) => T(LX0 + 4, COM[0] + HB + z + 1.2 + ld(z) * i, q, z)),
-    T(22, TP - 4, 'PRE-OP ASSESSMENT', 8.5, 'CB', INK), T(305, TP - 4, 'ANESTHETIC PLAN' + (d.planTag ? ` (${d.planTag})` : ''), 8.5, 'CB', INK));
+  if (!c.noBig) ops.push(...frame(LX0, RX1, COM[0], COM[1], 'PATIENT SUMMARY · BIG PICTURE', 'for presenting: age, sex, procedure, then every condition in one place'), ...comL.map((q, i) => T(LX0 + 4, COM[0] + HB + z + 1.2 + ld(z) * i, q, z)));
+  if (sides.L.length) ops.push(T(22, TP - 4, 'PRE-OP ASSESSMENT', 8.5, 'CB', INK)); if (sides.R.length) ops.push(T(sides.wide ? 22 : 305, TP - 4, 'ANESTHETIC PLAN' + (d.planTag ? ` (${d.planTag})` : ''), 8.5, 'CB', INK));
   for (const [b, y0, y1, a, e] of bot) { ops.push(...frame(LX0, RX1, y0, y1, b.title, b.hint)); [a, e].forEach((ls, i) => ls.forEach((q, j) => ops.push(T(LX0 + 4 + i * (RX1 - LX0) / 2, y0 + HB + z + 1.2 + ld(z) * j, q, z)))); }
   return { page: { w: 612, h: PH, ops }, ok };
 }
 function caseRef(d, peds) {
   const m = 22, g = 8, w = (612 - 2 * m - 2 * g) / 3, ref = refWith(d, peds), slots = low => [0, 1, 2].map(i => [m + i * (w + g), m + 20, low]); let fs = 9, r; const low = 792 - m - 60;
   while (fs > 3 && !(r = place(refBlocks(ref, fs, w, 1), slots(low), 7)).ok) fs -= .1;
-  const ops = [T(m, m + 10, 'QUICK REFERENCE · ADULT', 13, 'CB', INK), T(612 - m, m + 8, 'Standard references · confirm concentrations in Pyxis and staff preference', 7, 'C', MID, 'r')], y = Math.max(...r.ends) + 4;
+  const ops = [T(m, m + 10, d.ref.length ? 'QUICK REFERENCE · ADULT' : 'CHILD EMERGENCY DOSES', 13, 'CB', INK), T(612 - m, m + 8, 'Standard references · confirm concentrations in Pyxis and staff preference', 7, 'C', MID, 'r')], y = Math.max(...r.ends) + 4;
   place(refBlocks(ref, fs, w, 1), slots(low), 7, ops); ops.push(R(m, y, 612 - 2 * m, 12, BAND), R(m, y, 612 - 2 * m, 792 - m - y, null, MID, .6), T(m + 3, y + 9, 'MY NOTES · STAFF PREFERENCES', 7.5, 'CB', INK));
   return { w: 612, h: 792, ops, size: fs };
 }
 function caseSheets(d, { mine }) {
   let z = 8.8; while (z > 3 && !d.cases.every(c => casePage(c, d, z, mine).ok)) z -= .05;
   const pages = [], sizes = d.cases.map(() => z);
-  d.cases.forEach(c => { pages.push(casePage(c, d, z, mine).page); if (mine && d.ref.length) pages.push(caseRef(d, c.peds)); });
+  d.cases.forEach(c => { pages.push(casePage(c, d, z, mine).page); const rf = c.ref || d.ref; if (mine && (rf.length || c.peds.length)) pages.push(caseRef({ ref: rf }, c.peds)); });
   return { pages, sizes };
 }
 
@@ -967,18 +974,29 @@ const sorted = d => d.cases.map((c, i) => [c, i]).sort(([a, i], [b, j]) => (a.f.
 const BIG = { id: 'big', chips: [], label: 'Big picture' };
 const mmdd = s => { const m = /^\d{4}-(\d\d)-(\d\d)$/.exec(s || ''); return m ? m[1] + '/' + m[2] : ''; };
 const on = b => !b.off, label = (t, id, d) => t.fields.find(f => f.id === id)?.l || d || '', shown = (t, id) => { const f = t.fields.find(f => f.id === id); return f && !f.off; };
+/* What prints. Remembered on this device; everything prints until something is switched off */
+const pr = () => { const p = S.ui.pr; return p && typeof p === 'object' ? { ref: ['auto', 'pick', 'none'].includes(p.ref) ? p.ref : 'all', off: arr(p.off, 60).filter(x => typeof x === 'string'), sec: arr(p.sec, 60).filter(x => typeof x === 'string') } : { ref: 'all', off: [], sec: [] }; };
+const setPr = o => { mark(); S.ui.pr = { ...pr(), ...o }; persist(); render(); };
+/* Match my cases: which reference boxes these plans call for */
+function autoRef(t, cs) {
+  const x = cs.map(c => [c.f.pos, ...t.boxes.filter(b => on(b) && b.id !== 'goals').flatMap(b => lines(c, b))].join('\n')).join('\n'), has = r => r.test(x), nmb = has(/\b(rocuronium|roc|vecuronium|cisatracurium|full paralysis)\b/i), kid = cs.some(c => child(c.f));
+  const need = [[/^infus.*anesth/i, has(/TIVA|remifentanil|dexmedetomidine|sedation|infusion|mcg\/kg\/min/i)], [/vasoactive/i, has(/A-line|aortic stenosis|heart failure|central line|norepi|infusion|pulmonary HTN/i)], [/neuromusc/i, nmb || has(/succinyl|\bsux\b/i)], [/reversal/i, nmb], [/BP.*rate/i, has(/HTN|CAD|AFib|aortic stenosis|esmolol/i)], [/local anesth/i, has(/block|local|spinal|epidural/i)], [/^MAC\b/i, has(/sevo|desflurane|isoflurane|volatile/i)], [/^calc/i, kid || has(/T&S|T&C|EBL|blood loss/i) || cs.some(c => bmi(c.f) >= 30)], [/shoulder|beach/i, has(/beach chair/i)], [/^extub/i, has(/extubation|\bETT\b|NIM|RAE/i)], [/^RSI/i, kid || has(/\bRSI\b/i)], [/^key$|^sources/i, false]];
+  return t.ref.filter(([h]) => { const n = need.find(([r]) => r.test(h)); return !n || n[1]; });
+}
+const refFor = (t, cs) => { const p = pr(); return p.ref === 'none' ? [] : p.ref === 'auto' ? autoRef(t, cs) : p.ref === 'pick' ? t.ref.filter(([h]) => !p.off.includes(h)) : t.ref; };
 function model(d = day(), t = tpl()) {
+  const no = pr().sec, keep = id => !no.includes(id);
   const cs = sorted(d).map((c, i) => {
     const f = c.f, w = kg(f), h = cm(f), n = i + 1, q = k => shown(t, k) ? (f[k] || '').trim() : '', wt = shown(t, 'wt') && w ? `${g3(w)} kg${q('wtn') ? ` (${q('wtn')})` : ''}` : '', ht = shown(t, 'ht') && h ? `${g3(h)} cm` : '', sx = q('sex'), bm = ht && wt ? bmi(f) : 0;
     const extra = t.fields.filter(x => x.x && !x.off && (f[x.id] || '').trim()).map(x => `${x.l} ${f[x.id].trim()}`);
-    const act = t.boxes.filter(on), bx = act.map(b => ({ ...b, l: lines(c, b) })), dy = b => b.day !== 0, row = b => ({ label: b.label, l: b.l });
-    return { n, start: q('start'), proc: f.proc || 'Procedure', big: [...lines(c, BIG), ...(extra.length ? [extra.join(' · ')] : [])], writein: t.writein,
+    const act = t.boxes.filter(b => on(b) && keep(b.g === 'end' ? b.id : b.g)), bx = act.map(b => ({ ...b, l: lines(c, b) })), dy = b => b.day !== 0, row = b => ({ label: b.label, l: b.l });
+    return { n, start: q('start'), proc: f.proc || 'Procedure', big: [...lines(c, BIG), ...(extra.length ? [extra.join(' · ')] : [])], writein: keep('writein') ? t.writein : [], noBig: !keep('big'), ref: refFor(t, [c]),
       info: [(q('age') + sx) || '', [wt, ht].filter(Boolean).join(' / '), bm ? 'BMI ' + bm.toFixed(1) : '', q('pos'), q('surg') ? 'Dr. ' + q('surg').replace(/^dr\.?\s+/i, '') : '', ...extra].filter(Boolean).join(' · '),
-      secs: [{ head: t.heads.big, kind: 'text', rows: [{ l: lines(c, BIG) }] }, ...['patient', 'plan'].map(g => ({ head: t.heads[g], kind: 'rows', g, rows: bx.filter(b => b.g === g && dy(b)).map(row) })), ...bx.filter(b => b.g === 'end' && dy(b)).map(b => ({ head: (b.head || b.label).toUpperCase(), kind: 'list', mark: b.mark || '•', mine: b.mine, rows: [row(b)] }))].filter(s => s.rows.length),
+      secs: [...(keep('big') ? [{ head: t.heads.big, kind: 'text', rows: [{ l: lines(c, BIG) }] }] : []), ...['patient', 'plan'].map(g => ({ head: t.heads[g], kind: 'rows', g, rows: bx.filter(b => b.g === g && dy(b)).map(row) })), ...bx.filter(b => b.g === 'end' && dy(b)).map(b => ({ head: (b.head || b.label).toUpperCase(), kind: 'list', mark: b.mark || '•', mine: b.mine, rows: [row(b)] }))].filter(s => s.rows.length),
       boxes: bx.map(b => ({ title: b.title, hint: b.hint, l: b.l, side: b.side !== undefined ? b.side : b.g === 'patient' ? 'L' : 'R' })),
-      h: { proc: f.proc, room: (d.f.room || '').trim(), surg: q('surg'), start: q('start'), age: q('age'), sex: sx, wtht: [wt, ht].filter(Boolean).join(' / '), bmi: bm ? bm.toFixed(1) : '', asa: q('asa'), npo: q('npo'), block: q('block'), pos: q('pos'), hgb: q('hgb'), cr: q('cr') }, hl: Object.fromEntries(t.fields.map(x => [x.id, x.l])), peds: peds(c, n) };
+      h: { proc: f.proc, room: (d.f.room || '').trim(), surg: q('surg'), start: q('start'), age: q('age'), sex: sx, wtht: [wt, ht].filter(Boolean).join(' / '), bmi: bm ? bm.toFixed(1) : '', asa: q('asa'), npo: q('npo'), block: q('block'), pos: q('pos'), hgb: q('hgb'), cr: q('cr') }, hl: Object.fromEntries(t.fields.map(x => [x.id, x.l])), peds: keep('peds') ? peds(c, n) : [] };
   });
-  return { date: mmdd(d.f.date), crew: t.day.filter(x => !x.off && (d.f[x.id] || '').trim()).map(x => `${x.l} ${d.f[x.id].trim()}`).join(' · '), goal: (d.f.goal || '').trim(), ref: t.ref, room: t.room, planTag: t.heads.plan.split('·').slice(1).join('·').trim(), cases: cs, peds: cs.flatMap(c => c.peds) };
+  return { date: mmdd(d.f.date), crew: t.day.filter(x => !x.off && (d.f[x.id] || '').trim()).map(x => `${x.l} ${d.f[x.id].trim()}`).join(' · '), goal: (d.f.goal || '').trim(), ref: refFor(t, d.cases), trim: pr().ref !== 'all', room: keep('room') ? t.room : [], planTag: t.heads.plan.split('·').slice(1).join('·').trim(), cases: cs, peds: cs.flatMap(c => c.peds) };
 }
 const fmt = () => S.ui.fmt === 'case' ? 'case' : 'day';
 const build = mine => fmt() === 'case' ? SHEETS.caseSheets(model(), { mine }) : SHEETS.daySheet(model(), { mine, room: !!S.ui.room });
@@ -1083,10 +1101,23 @@ function vPatient(c) { return `<div class="hd">${heading('patient', 'Patient his
 function vPlan(c) { return `<div class="hd">${heading('plan', 'Plan')}${allBtn()}</div>${group(c, 'plan')}`; }
 function vWrap(c) { return `<div class="hd"><h2>Wrap-up</h2>${allBtn()}</div>${group(c, 'end')}`; }
 function learnList() { const o = []; sorted(day()).forEach((c, i) => { for (const b of tpl().boxes) for (const k of chosen(c, b)) { const l = window.LEARN[b.id + ':' + k]; if (l) o.push([i + 1, c.id, chipText(c, { ...b, sep: ', ' }, k, { l: peek(c, b.id).c[k].l }), l]); } const s = window.LEARN['starter:' + c.st]; if (s) o.push([i + 1, c.id, window.STARTERS[c.st].name, s]); }); return o; }
+function mineSays() { const p = pr(), r = build(true), g = !p.sec.includes('goals'), n = r.pages.length, c = cases().length, rf = fmt() === 'day' ? r.front ? 'drug reference on the front' : n > Math.ceil(c / (c === 5 || c === 6 ? 3 : 4)) ? 'drug reference on the back' : '' : n > c ? 'drug reference behind each case' : ''; const x = [rf, fmt() === 'day' ? g && 'learning goals' : !p.sec.includes('room') && 'room setup'].filter(Boolean).join(' + '); return (x ? x[0].toUpperCase() + x.slice(1) : 'Your cases') + ` · ${n} page${n > 1 ? 's' : ''}`; }
+const calm = h => h !== h.toUpperCase() ? h : h === 'KEY' ? 'Key' : (w => w[0].toUpperCase() + w.slice(1))(h.replace(/[A-Z]{4,}/g, m => m.toLowerCase()));
+function whatPrints() {
+  const t = tpl(), p = pr(), dayf = fmt() === 'day', kid = cases().some(c => child(c.f)), onRef = new Set(refFor(t, cases()).map(r => r[0]));
+  const secs = [['big', 'Big picture'], ['patient', 'Patient'], ['plan', 'Plan'], ...t.boxes.filter(b => on(b) && b.g === 'end' && (dayf ? b.day !== 0 : b.side !== null)).map(b => [b.id, b.label]), dayf ? ['writein', 'Write-in line'] : ['room', 'Room setup'], ...(kid ? [['peds', 'Child emergency doses']] : [])];
+  const off = secs.filter(([k]) => p.sec.includes(k)), refT = { all: 'full drug reference', auto: 'drug reference matched to my cases', pick: `${onRef.size} of ${t.ref.length} drug boxes`, none: 'no drug reference' }[p.ref], say = (off.length ? 'Leaving out ' + off.map(x => x[1]).join(', ') : 'All sections') + ' · ' + refT;
+  return `<details class="wp" data-ed="wp" ${S.ui.wp ? 'open' : ''}><summary><b>What prints</b><span>${esc(say)}</span></summary><div class="wpb">
+    <h3>Sections</h3><div class="chips">${secs.map(([k, l]) => btn('sec:' + k, esc(l), 'chip', `aria-pressed="${!p.sec.includes(k)}"`)).join('')}</div>
+    <h3>Drug reference <small>your copy only</small></h3><div class="seg2" role="group" aria-label="Drug reference">${[['all', 'All'], ['auto', 'Match my cases'], ['none', 'None']].map(([k, l]) => btn('ref:' + k, l, 'seg', `aria-pressed="${p.ref === k}"`)).join('')}</div>
+    <div class="chips">${t.ref.map(([h], i) => btn('rbox:' + i, esc(calm(h)), 'chip sm', `aria-pressed="${onRef.has(h)}"`)).join('')}</div>
+    <p class="hint">Saved for next time. Turning something off here never deletes what you typed.${p.ref === 'auto' ? ' Matched from your plans, so check that the boxes you want are ticked.' : ''}</p>${off.length || p.ref !== 'all' ? btn('prall', 'Print everything again', 'mini') : ''}</div></details>`;
+}
 function vSheets() {
   const ck = checks(), ln = learnList(), dayf = fmt() === 'day';
   return `<div class="hd"><h2>Your plan sheets</h2></div><div class="fmt" role="group" aria-label="Sheet layout">${btn('fmt:day', '<b>Day Sheet</b><span>All cases on one foldable page</span>', 'big', `aria-pressed="${dayf}"`)}${btn('fmt:case', '<b>Case Plan</b><span>One full page per case</span>', 'big', `aria-pressed="${!dayf}"`)}</div>
-  <div class="outs"><div><b>My copy</b><span>${dayf ? 'Quick Reference on the back + learning goals' : 'Room setup + Quick Reference behind each case'}</span>${btn('save:1', 'Save PDF', 'go')}</div><div><b>For senior or attending</b><span>Cases only, nothing personal</span>${btn('save:0', 'Save PDF', 'go')}</div></div>
+  ${whatPrints()}
+  <div class="outs"><div><b>My copy</b><span>${esc(mineSays())}</span>${btn('save:1', 'Save PDF', 'go')}</div><div><b>For senior or attending</b><span>Cases only, nothing personal</span>${btn('save:0', 'Save PDF', 'go')}</div></div>
   <div class="tools">${framed ? '' : btn('openpdf', 'Open to print', 'mini')}${btn('copytext', 'Copy as text', 'mini')}${btn('pics', 'Save as pictures', 'mini')}${dayf ? btn('room', S.ui.room ? 'Hide empty rows' : 'Leave room to write', 'mini', `aria-pressed="${!!S.ui.room}"`) : ''}</div>
   <p class="hint">Print 2-sided${dayf ? ', flip on short edge. Dotted lines are the folds.' : ', flip on long edge.'}</p><div id="picbox"></div>
   <section class="chk"><h3>${ck.length ? `Plan check: ${ck.length} to look at` : 'Plan check: nothing to fix'}</h3>${ck.map((x, i) => `<button type="button" data-a="fix:${i}"><b>${esc(x.c)}</b> ${esc(x.m)}</button>`).join('')}<p class="hint">Catches common mismatches only. It does not replace your staff.</p></section>
@@ -1181,6 +1212,8 @@ const A = {
   st: k => { mark(); const c = cur(); if (c.st === k) { c.st = ''; save(); return render(); } const b = window.STARTERS[k], t = tpl(); if (b) for (const [bx, ids] of Object.entries(b.c)) { const x = t.boxes.find(q => q.id === bx); if (!x) continue; const v = val(c, bx); for (const i of ids) { const ch = x.chips.find(q => q.id === i); if (ch && !v.c[i]) v.c[i] = { l: ch.l, d: '', k: [] }; } } else for (const [bx, s] of Object.entries(t.starters[k].v)) { const v = val(c, bx); v.c = { ...clone(s.c), ...v.c }; if (s.t && !v.t) v.t = s.t; } c.st = k; save(); render(); toast('Plan options ticked. Pick your doses in Plan.', 1); },
   savest: () => prompt1('Name this usual plan', 'savest', 'Save', 'e.g. TIVA sinus case', cur().f.proc || ''),
   autobig: () => { mark(); const c = cur(), t = tpl(), neg = /^(no |denies|none|confirm|>4|nkda|cbc|bmp|ga before|grade|easy mask|prior tube|ekg|echo|ordered)/i, o = []; for (const b of t.boxes.filter(b => b.g === 'patient' && on(b) && b.id !== 'labs')) for (const i of chosen(c, b)) { const s = chipText(c, { ...b, sep: b.id === 'meds' ? ': ' : ', ' }, i, peek(c, b.id).c[i]); if (!neg.test(s)) o.push(s); } if (peek(c, 'meds').c.nkda) o.push('NKDA'); val(c, 'big').t = o.join(' · '); save(); render('vt-big'); if (!o.length) toast('Tick some history first.'); },
+  sec: k => { const o = pr().sec; setPr({ sec: o.includes(k) ? o.filter(x => x !== k) : [...o, k] }); }, ref: k => setPr({ ref: k }), prall: () => setPr({ ref: 'all', sec: [], off: [] }),
+  rbox: i => { const t = tpl(), h = t.ref[+i][0], now = new Set(refFor(t, cases()).map(r => r[0])); now.has(h) ? now.delete(h) : now.add(h); const off = t.ref.map(r => r[0]).filter(x => !now.has(x)); setPr({ ref: !off.length ? 'all' : now.size ? 'pick' : 'none', off }); },
   fmt: k => { S.ui.fmt = k; persist(); render(); }, pv: n => { S.ui.pv = +n; render(); }, room: () => { S.ui.room = !S.ui.room; render(); }, save: n => savePdf(n === '1'), pics: () => pictures(), copytext: () => copy(asText(S.ui.pv !== 0), 'Copied. Paste it into your message.'),
   fix: i => { const x = checks()[+i]; if (!x) return; const m = x.c.match(/Case (\d+)/); if (m) S.ui.c = sorted(day())[+m[1] - 1].id; S.ui.step = x.step; S.ui.all = false; S.ui.open = x.box; render(); const el = x.box && $('#box-' + x.box); el ? scrollTo(0, scrollY + el.getBoundingClientRect().top - $('#stick').offsetHeight - 10) : scrollTo(0, 0); },
   zoom: i => { const p = build(S.ui.pv !== 0).pages[+i]; open('zoom', `<div class="zoom">${SHEETS.svg(p)}</div>`); dlg.classList.add('wide'); },
@@ -1231,7 +1264,7 @@ document.addEventListener('input', e => {
 const sum = id => { const el = $('#box-' + id + ' .sum'), b = tpl().boxes.find(q => q.id === id); if (el && b) { const l = lines(cur(), b); el.textContent = l.join(' · '); $('#box-' + id + ' .bh i').className = l.length ? 'ok' : ''; } };
 document.addEventListener('change', async e => { const el = e.target; if (el.dataset.b === 'cf:start') { tabs(); $('#form h2').textContent = 'Case ' + (sorted(day()).indexOf(cur()) + 1); } if (el.id === 'fback' && el.files[0]) { try { const o = JSON.parse(await el.files[0].text()); if (!o.map) throw 0; mark(); for (const [k, d] of Object.entries(o.days || {})) if (okId(k)) { const n = normDay(d, k); if (!S.days[k] || S.days[k].ts < n.ts) { S.days[k] = n; dirty.add('day-' + k); } } for (const [k, t] of Object.entries(o.tpls || {})) if (okId(k) && !S.tpls[k]) { S.tpls[k] = { ...norm(t), id: k, ts: Date.now() }; dirty.add('tpl-' + k); } persist(); render(); dlgKind = ''; library(); toast('Backup restored', 1); } catch { toast('That file is not a backup from this app.'); } } });
 document.addEventListener('submit', async e => { e.preventDefault(); const f = e.target.dataset.f; if (!f) return; const [k, ...r] = f.split(':'), v = $('#ans', e.target).value.trim(); if (!v) return; if (k !== 'import') dlg.close(); if (!await FORMS[k](v, ...r) && k === 'import') dlg.close(); });
-document.addEventListener('toggle', e => { const k = e.target.dataset?.ed; if (!k) return; if (k === 'more') S.ui.more = e.target.open; else if (e.target.open) S.ui.ed = k; $$('textarea', e.target).forEach(grow); }, true);
+document.addEventListener('toggle', e => { const k = e.target.dataset?.ed; if (!k) return; if (k === 'more') S.ui.more = e.target.open; else if (k === 'wp') S.ui.wp = e.target.open; else if (e.target.open) S.ui.ed = k; $$('textarea', e.target).forEach(grow); }, true);
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === 'z' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); undo(); } if (e.key === 'Escape') closeList(); if (e.target.id === 'cf-proc' && e.key === 'ArrowDown') { e.preventDefault(); $('#plist button')?.focus(); } else if (e.target.closest?.('#plist') && /Arrow(Up|Down)/.test(e.key)) { e.preventDefault(); const l = $$('#plist button'), i = l.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1); (l[i] || $('#cf-proc')).focus(); } });
 dlg.addEventListener('close', () => { dlg.classList.remove('wide'); dlgKind = ''; }); dlg.addEventListener('click', e => e.target === dlg && dlg.close());
 let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; draw(); } });
