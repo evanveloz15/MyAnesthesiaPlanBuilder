@@ -5,8 +5,9 @@ window.PAGE = json => `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="app.css"></head><body>
 <header><div class="ti"><h1>My Anesthesia Plan</h1><p id="tname"></p></div><button type="button" data-a="undo" id="undo" disabled>Undo</button><div class="hb"><button type="button" data-a="lib">My plans</button><button type="button" data-a="tpls">Templates</button><button type="button" data-a="edit" id="edit">Edit fields</button></div></header>
+<section aria-label="Notices"><div class="ban" id="old" hidden><span id="oldt"></span><button type="button" data-a="newday">Start a new day</button><button type="button" data-a="oldno">Keep it</button></div>
 <div class="ban" id="exnote" hidden>Example day with made-up patients.<button type="button" data-a="exout">Clear it and start mine</button></div>
-<div class="ban" id="upd" hidden>The shared template has an update.<button type="button" data-a="updsee">Add the new parts to mine</button><button type="button" data-a="updno">Not now</button></div>
+<div class="ban" id="upd" hidden>The shared template has an update.<button type="button" data-a="updsee">Add the new parts to mine</button><button type="button" data-a="updno">Not now</button></div></section>
 <div id="stick"><nav id="cases" aria-label="Cases"></nav><nav id="steps" aria-label="Steps"></nav></div>
 <div id="wrap"><main id="form"><p>Loading your form...</p></main><aside id="side" aria-label="Live preview"></aside><div id="bar"></div></div>
 <footer><span id="stat"></span><button type="button" data-a="example">See an example day</button><button type="button" data-a="about">About, privacy and doses</button><span>Resident-made, unofficial.</span></footer>
