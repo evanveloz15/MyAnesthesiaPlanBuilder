@@ -20,7 +20,7 @@ with sync_playwright() as p:
                 want=[t for c in r['t'] for t in c];want=[t[5:] for t in want if t.startswith('CASE:')] if fmt=='case' else [t for t in want if not t.startswith('CASE:')]
                 miss=[t for t in want if norm(t) not in tx]
                 # wrapped lines can interleave between columns: check word by word
-                miss=[t for t in miss if not all(norm(w) in tx for w in t.split())]
+                miss=[t for t in miss if not all(re.sub(r'[,:·]','',norm(w)) in re.sub(r'[,:·]','',tx) for w in t.split())]
                 k=(fmt,n);mins[k]=min(mins.get(k,99),min(r['sz']))
                 if miss or r['out']: bad+=1;print('BAD',seed,fmt,mine,miss[:3],r['out'][:3])
     print('runs 160, bad',bad,'errors',er);print({f'{k[0]} {k[1]}':round(v,1) for k,v in sorted(mins.items())})
@@ -29,11 +29,11 @@ with sync_playwright() as p:
     for sex in 'MF':
       for ht in(150,165,180,195):
         for wt in(45,70,99,123,160):
-          for wb in 'aij':
+          for wb in 'aiju':
             for cid,m,u,rd,aw in(('propofol',2,'mg',10,0),('fentanyl',1,'mcg',10,0),('rocuronium',1.2,'mg',5,0),('succinylcholine',1.5,'mg',10,1),('etomidate',.3,'mg',2,0),('ketamine',1,'mg',10,0),('lidocaine',1.5,'mg',10,0),('esmolol',.5,'mg',10,0)):
               t=pg.evaluate("""([sex,ht,wt,wb,cid,m])=>{const S=__map.S,d=S.days[S.cur];d.cases=[{id:'q',wb,st:'',f:{age:'40',sex,wt:String(wt),ht:String(ht)},v:{i:{t:'',c:{[cid]:{l:'x',d:'',k:[m]}}}}}];return __map.model().cases[0].boxes.find(b=>b.title.startsWith('I ')).l[0]}""",[sex,ht,wt,wb,cid,m])
               ib=(50 if sex=='M' else 45.5)+2.3*(ht/2.54-60);w=wt
-              if not aw and wb!='a' and ht>152 and wt>ib: w=ib if wb=='i' else ib+.4*(wt-ib)
+              if not aw and wb!='a' and ht>152 and wt>ib: bm=wt/(ht/100)**2;ad=ib+.4*(wt-ib);w=ib if wb=='i' else ad if wb=='j' else (wt if bm<30 else (wt if cid=='rocuronium' else ad) if bm<35 else (ib if cid=='rocuronium' else ad))
               got=float(re.search(r' ([\d.]+) (mg|mcg) \(',t)[1]);cnt+=1
               if abs(got-w*m)>rd/2+1e-6: bad+=1;print('DOSE',t,w*m)
     print('dose checks',cnt,'wrong',bad)

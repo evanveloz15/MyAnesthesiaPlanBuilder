@@ -19,43 +19,78 @@ const T = (x, y, s, z, f = 'C', c = '#000000', a = 'l') => ({ k: 't', x, y, s: c
 const R = (x, y, w, h, fill, stroke, lw = .7) => ({ k: 'r', x, y, w, h, fill, stroke, lw });
 const L = (x1, y1, x2, y2, c = LINE, lw = .4, dash) => ({ k: 'l', x1, y1, x2, y2, c, lw, dash });
 
-/* ---------- Day Sheet: landscape, one panel per case ---------- */
+/* ---------- Day Sheet: landscape, always three panels, so it folds the same way every day ----------
+   Top half = who the patient is. Bottom half = what I am doing and what to ask. The half fold sits between them. */
 const W = 792, H = 612, M = 16, G = 14, TOP = 12, HG = 11;
-const grid = n => (W - 2 * M - (n - 1) * G) / n;
+const PW = (W - 2 * M - 2 * G) / 3, PX = j => M + j * (PW + G);
 const Y0 = M + TOP, MIDY = H / 2;                       // the half fold sits exactly on the page center
-const halves = [[Y0, MIDY - HG / 2], [MIDY + HG / 2, H - M]];
+const halves = [[Y0, MIDY - HG / 2], [MIDY + HG / 2, H - M]], HALF = halves[0][1] - halves[0][0];
+/* Wrap text that mixes bold and regular. Returns lines of [text, bold, x] */
+const rwrap = (runs, w, z) => {
+  const out = [[]]; let x = 0;
+  for (const [t, b] of runs) for (const word of clean(t).split(/ +/).filter(Boolean)) {
+    const f = b ? 'CB' : 'C', sp = x ? tw(' ', f, z) : 0; let q = word, n = tw(q, f, z);
+    if (x && x + sp + n > w) { out.push([]); x = 0; } else x += sp;
+    while (n > w && q.length > 1) { let i = q.length; while (i > 1 && tw(q.slice(0, i), f, z) > w) i--; out[out.length - 1].push([q.slice(0, i), b, x]); out.push([]); x = 0; q = q.slice(i); n = tw(q, f, z); }
+    const L0 = out[out.length - 1], p = L0[L0.length - 1]; if (p && p[1] === b && sp) p[0] += ' ' + q; else L0.push([q, b, x]); x += n;
+  }
+  return out;
+};
+const rdraw = (ls, x, y, z) => ls.map(([t, b, dx]) => T(x + dx, y, t, z, b ? 'CB' : 'C'));
+/* Drug amounts print bold so they are quick to find while drawing up */
+const boldDose = t => { const o = []; let i = 0; for (const m of clean(t).matchAll(/(?<![\d.–(])\d[\d.,–]* (?:mg|mcg|g|units|mL)\b(?!\/)/g)) { const open = (t.slice(0, m.index).match(/\(/g) || []).length - (t.slice(0, m.index).match(/\)/g) || []).length; if (open > 0) continue; o.push([t.slice(i, m.index), 0], [m[0], 1]); i = m.index + m[0].length; } o.push([t.slice(i), 0]); return o.filter(r => r[0]); };
 
-function panel(c, s, pw, mine, room) {
-  const u = [], lh = s * 1.2;
-  const add = (h, d, x = {}) => u.push({ h, d, ...x });
-  const gap = h => add(h, () => [], { gap: 1 });
+/* One case as drawing units. mode is the list of sections that sit under the patient on the top half (r recheck, g goals, c considerations), or 'C' = everything flows. one = one condition per line */
+function panel(c, s, mine, room, mode, one) {
+  const lh = s * 1.18, top = [], bot = []; let u = top;
+  const add = (h, d, x = {}) => u.push({ h, d, ...x }), gap = h => add(h, () => [], { gap: 1 });
   { // header
-    const nw = s * 2.6, pl = wrap((c.start ? c.start + '  ' : '') + c.proc, pw - nw - 8, 'CB', s * 1.25), il = c.info ? wrap(c.info, pw - nw - 8, 'C', s) : [], l1 = s * 1.5, h = pl.length * l1 + il.length * s * 1.3 + 7;
-    add(h, (x, y) => [R(x, y, pw, h, GREY), L(x + nw, y, x + nw, y + h, DARK, .6), T(x + nw / 2, y + h / 2 + s * .68, String(c.n), s * 1.9, 'CB', '#000000', 'c'),
-      ...pl.map((t, i) => T(x + nw + 4, y + 3 + l1 * i + s * 1.18, t, s * 1.25, 'CB')), ...il.map((t, i) => T(x + nw + 4, y + 3 + l1 * pl.length + s * 1.3 * i + s, t, s))]);
+    const nw = s * 2.7, ts = s * 1.28, w = PW - nw - 8, pl = rwrap([[c.start, 1], [c.proc, 1]], w, ts), il = c.info ? wrap(c.info, w, 'C', s) : [], l1 = ts * 1.18, h = pl.length * l1 + il.length * s * 1.22 + 6;
+    add(h, (x, y) => [R(x, y, PW, h, GREY), R(x, y, nw, h, DARK), T(x + nw / 2, y + h / 2 + s * .72, String(c.n), s * 2, 'CB', '#ffffff', 'c'),
+      ...pl.flatMap((t, i) => rdraw(t, x + nw + 5, y + 2 + l1 * i + ts * .95, ts)), ...il.map((t, i) => T(x + nw + 5, y + 2 + l1 * pl.length + s * 1.22 * i + s * .98, t, s))]);
   }
-  if (c.writein.length) { gap(s * .4); add(s * 1.35 + 3, (x, y) => { const cw = pw / c.writein.length; return c.writein.flatMap((t, i) => { const a = x + 1 + cw * i, e = tw(clean(t), 'C', s * .95); return [T(a, y + s + 1, t, s * .95), L(a + e + 2, y + s + 2.4, x + cw * (i + 1) - 4, y + s + 2.4, '#444444', .5)]; }); }); }
-  const bar = t => { gap(s * .45); const ls = wrap(t, pw - 6, 'CB', s * .95), h = s * 1.14 * ls.length + 3; add(h, (x, y) => [R(x, y, pw, h, DARK), ...ls.map((q, i) => T(x + 3, y + s * (1 + 1.14 * i), q, s * .95, 'CB', '#ffffff'))], { bar: 1 }); gap(s * .2); };
-  const bullets = (t, mark, w) => wrap(t, w - s * .9 - (mark === '•' ? 0 : s * .35), 'C', s).map((q, i) => ({ q, m: i ? '' : mark }));
-  const ind = mk => mk === '•' ? s * .8 : s * 1.15;
-  for (const sec of c.secs) {
-    if (sec.mine && !mine) continue;
-    if (!sec.rows.some(r => r.l.length) && !room) continue;
-    bar(sec.head);
-    if (sec.kind === 'text') { const ls = sec.rows[0].l.flatMap(t => wrap(t, pw - 2, 'C', s)); if (room && !ls.length) ls.push('', ''); ls.forEach(q => add(lh, (x, y) => [T(x + 1, y + s, q, s)])); }
-    else if (sec.kind === 'rows') {
-      const kw = sec.g === 'plan' ? s * 4.1 : s * 5, use = sec.rows.filter(r => r.l.length || room);
-      use.forEach((r, ri) => {
-        const kl = wrap(r.label, kw - 3, 'CB', s * .92), ls = r.l.flatMap(t => bullets(t, '•', pw - kw - 2)); while (ls.length < Math.max(kl.length, room && !r.l.length ? 2 : 1)) ls.push({ q: '', m: '' });
-        ls.forEach((o, i) => { const pt = i ? 0 : .8, last = i === ls.length - 1, h = lh + pt + (last ? 1.2 : 0);
-          add(h, (x, y) => [...(kl[i] ? [T(x + 1, y + pt + s * .98, kl[i], s * .92, 'CB')] : []), ...(o.m ? [T(x + kw + 1, y + pt + s, o.m, s)] : []), T(x + kw + 1 + s * .8, y + pt + s, o.q, s), ...(last && ri < use.length - 1 ? [L(x, y + h, x + pw, y + h, LINE, .3)] : [])]); });
-      });
-    } else {
-      const ls = sec.rows[0].l.flatMap(t => bullets(t, sec.mark, pw)); if (room && !ls.length) ls.push({ q: '', m: sec.mark }, { q: '', m: sec.mark });
-      ls.forEach(o => add(lh, (x, y) => [...(o.m ? [T(x + 1, y + s, o.m, s)] : []), T(x + 1 + ind(sec.mark), y + s, o.q, s)]));
+  if (c.allergy) { // its own strip, same place on every case. Heavy frame when there is one
+    const al = c.allergy, lab = al.head.toUpperCase(), lw = tw(clean(lab), 'CB', s * .9) + 8, ls = al.l.length ? rwrap([[al.l.join(' · '), !al.none]], PW - lw - 8, s) : [[]], h = ls.length * lh + 3.4, hot = al.l.length && !al.none; gap(2.2);
+    add(h, (x, y) => [R(x, y, lw, h, hot ? DARK : GREY), R(x, y, PW, h, null, DARK, hot ? 1.5 : .6), T(x + 4, y + s * 1.12 + .6, lab, s * .9, 'CB', hot ? '#ffffff' : '#000000'), ...ls.flatMap((q, i) => rdraw(q, x + lw + 4, y + s * 1.12 + .6 + lh * i, s))]);
+  }
+  if (c.writein.length) { gap(s * .35); add(s * 1.35 + 3, (x, y) => { const cw = PW / c.writein.length; return c.writein.flatMap((t, i) => { const a = x + 1 + cw * i, e = tw(clean(t), 'C', s * .95); return [T(a, y + s + 1, t, s * .95), L(a + e + 2, y + s + 2.4, x + cw * (i + 1) - 4, y + s + 2.4, '#444444', .5)]; }); }); }
+  const bar = (t, big) => { gap(s * (big ? .34 : .28)); const z = s * .95, ls = wrap(t, PW - 6, 'CB', z), h = s * 1.14 * ls.length + (big ? 3 : 2.2); add(h, (x, y) => [R(x, y, PW, h, big ? DARK : GREY), ...ls.map((q, i) => T(x + 3, y + s * (.98 + 1.14 * i) + (big ? .2 : -.2), q, z, 'CB', big ? '#ffffff' : '#000000'))], { bar: 1 }); gap(s * .14); };
+  const rows = sec => {
+    const plan = sec.g === 'plan', kw = plan ? s * 4.1 : s * 4.6, use = sec.rows.filter(r => r.l.length || room); let first = 1;
+    for (const r of use) {
+      const kl = wrap(r.label, kw - 3, 'CB', s * .92), w = PW - kw - 3; let ls = [];
+      if (r.p) { // history: the condition in bold with its med beside it
+        const full = r.p.filter(p => p.b && p.t || p.own), rest = r.p.filter(p => !full.includes(p)), run = ps => ps.flatMap((p, i) => [...(p.b ? [[p.b, 1]] : []), ...(p.t ? [[p.t + (i < ps.length - 1 ? ' ·' : ''), 0]] : i < ps.length - 1 ? [['·', 0]] : [])]);
+        const groups = one ? [...full.map(p => [p]), ...(rest.length ? [rest] : [])] : [r.p]; ls = groups.filter(g => g.length).flatMap(g => rwrap(run(g), w - s * .7, s).map((q, i) => ({ q, m: i || groups.length < 2 ? '' : '•' })));
+      } else ls = r.l.flatMap(t => rwrap(boldDose(t), w - s * .7, s).map((q, i) => ({ q, m: i || r.l.length < 2 ? '' : '•' })));
+      while (ls.length < Math.max(kl.length, room && !r.l.length ? 2 : 1)) ls.push({ q: [], m: '' });
+      const top1 = first; first = 0;
+      ls.forEach((o, i) => { const last = i === ls.length - 1, h = lh + (i ? 0 : .9) + (last ? .7 : 0), pt = i ? 0 : .9;
+        add(h, (x, y, e) => [...(!i && !top1 ? [L(x, y, x + PW, y, LINE, .35)] : []), ...(kl[i] ? [T(x + 1, y + pt + s * .98, kl[i], s * .92, 'CB')] : []), ...(o.m ? [T(x + kw, y + pt + s * .98, o.m, s)] : []), ...rdraw(o.q, x + kw + (ls.some(z => z.m) ? s * .7 : 0), y + pt + s * .98, s)], { pad: last ? 1 : 0 }); });
     }
-  }
-  return u;
+  };
+  const list = (sec, write) => {
+    const ind = sec.mark === '•' ? s * .75 : s * 1.15, ls = sec.rows[0].l.flatMap(t => { const q = wrap(t, PW - ind - 2, 'C', s); return q.map((v, i) => ({ q: v, m: i ? '' : sec.mark, end: i === q.length - 1 })); }); if (room && !ls.length) ls.push({ q: '', m: sec.mark, end: 1 }, { q: '', m: sec.mark, end: 1 });
+    ls.forEach(o => add(lh, (x, y) => { const x1 = x + 1 + ind + tw(o.q, 'C', s) + 4, free = x + PW - x1; return [...(o.m ? [T(x + 1, y + s, o.m, s)] : []), T(x + 1 + ind, y + s, o.q, s), ...(write && o.end && free > 40 ? [L(x1, y + s + 1.6, x + PW, y + s + 1.6, '#9a9a9a', .4)] : [])]; }, { pad: write && o.end ? 1 : 0 }));
+  };
+  const secs = c.secs.filter(q => !(q.mine && !mine) && (q.rows.some(r => r.l.length) || room || q.id === 'ask')), get = f => secs.filter(f), big = get(q => q.kind === 'text'), pat = get(q => q.g === 'patient'), plan = get(q => q.g === 'plan'), re = get(q => q.id === 'recheck'), ask = get(q => q.id === 'ask'), other = secs.filter(q => ![...big, ...pat, ...plan, ...re, ...ask].includes(q)), up = q => mode !== 'C' && (q.mine && mode.includes('g') || q.id === 'consid' && mode.includes('c'));
+  for (const q of big) { bar(q.head); const ls = q.rows[0].l.flatMap(t => wrap(t, PW - 2, 'C', s)); if (room && !ls.length) ls.push('', ''); ls.forEach(t => add(lh, (x, y) => [T(x + 1, y + s, t, s)])); }
+  for (const q of pat) { bar(q.head, 1); rows(q); }
+  const recheck = () => re.forEach(q => { bar(q.head); list(q, 1); });
+  if (mode.includes('r')) recheck(); for (const q of other.filter(up)) { bar(q.head); list(q); } if (mode !== 'C') u = bot;
+  for (const q of plan) { bar(q.head, 1); rows(q); }
+  for (const q of other.filter(q => !up(q))) { bar(q.head); list(q); }
+  if (!mode.includes('r')) recheck();
+  for (const q of ask) { bar(q.head, 1); list(q, 1); }
+  return { top, bot };
+}
+const tall = us => us.reduce((a, q, i) => a + (q.gap && !i ? 0 : q.h), 0);
+/* Draw one half: share spare room between the rows so there is space to write, then rule what is left */
+function half(us, x, [a, b], ops, rule) {
+  let y = a, spare = b - a - tall(us); const np = us.filter(q => q.pad).length, e = np ? Math.min(3.4, Math.max(0, spare - (rule ? 26 : 2)) / np) : 0;
+  us.forEach((q, i) => { if (q.gap && !i) return; ops.push(...q.d(x, y)); y += q.h + (q.pad ? e : 0); });
+  if (rule) for (let k = y + 15; k <= b - .5; k += 15) ops.push(L(x, k, x + PW, k, '#bbbbbb', .4));
+  return y;
 }
 function flow(units, x, ops) {
   let i = 0;
@@ -71,25 +106,43 @@ function flow(units, x, ops) {
   }
   return i >= units.length;
 }
-const cols = n => Math.max(3, n);
-function daySize(cs, mine, room) { const pw = grid(cols(cs.length)); let s = 8.6; while (s > 3 && !cs.every(c => flow(panel(c, s, pw, mine, room), 0))) s -= .05; return s; }
-function folds(n, ops) { const pw = grid(n); for (let k = 1; k < n; k++) { const x = M + k * pw + (k - .5) * G; ops.push(L(x, Y0 - 2, x, H - M, LINE, .4, [2, 3])); } ops.push(L(M, MIDY, W - M, MIDY, LINE, .4, [2, 3])); }
+/* One text size for the whole day, and the plan always starts at the fold. Each case picks which short sections sit under the patient */
+const UPS = ['r', 'rg', 'rgc', 'g', 'gc', ''];
+function pickUp(c, s, mine, room, one, free) { for (const m of UPS) { const p = panel(c, s, mine, room, m, one); if (tall(p.top) <= HALF && tall(p.bot) <= HALF - free) return p; } return null; }
+function dayFit(cs, mine, room) {
+  // free = room left to write under Team STEPPS
+  for (const [one, min, free] of [[1, 7.6, 32], [1, 7.5, 18], [0, 7, 18], [0, 6.7, 0]]) for (let s = 8.4; s >= min - .001; s -= .1) if (cs.every(c => pickUp(c, s, mine, room, one, free))) return { s, one, free, mode: 'split' };
+  let s = 7.4; while (s > 3 && !cs.every(c => flow(panel(c, s, mine, room, 'C', 0).top, 0))) s -= .05; return { s, mode: 'C', one: 0 };
+}
+function folds(ops) { for (const k of [1, 2]) { const x = PX(k) - G / 2; ops.push(L(x, Y0 - 2, x, H - M, LINE, .4, [2, 3])); } ops.push(L(M, MIDY, W - M, MIDY, LINE, .4, [2, 3])); }
 function topline(a, b, ops) { ops.push(T(M, M + 7, a, 8, 'CB')); let z = 6.5; while (z > 4.5 && tw(clean(b), 'C', z) > W - 2 * M - tw(clean(a), 'CB', 8) - 14) z -= .1; ops.push(T(W - M, M + 7, b, z, 'C', '#000000', 'r')); }
+/* The day at a glance, for setting up the room. Only drawn when a panel is free */
+function dayMap(d, z) {
+  const bs = [], lh = z * 1.22, row = (c, i) => { const g = id => (c.secs.find(q => q.g === 'plan')?.rows.find(r => r.id === id)?.l || []).join(' · '), p = id => clean(g(id)).replace(/ => /g, ' '), it = [['Lines', p('v')], ['Airway', p('a')], ['Monitors', p('m')]].filter(r => r[1]), hd = rwrap([[(c.start || 'Case ' + c.n) + '  ' + c.proc, 1]], PW - 4, z * 1.05), ls = it.flatMap(([l, t]) => rwrap([[l + ':', 1], [t, 0]], PW - 8, z)), h = hd.length * lh * 1.05 + ls.length * lh + 6; return { h, d: (x, y) => [...(i ? [L(x, y, x + PW, y, LINE, .4)] : []), ...hd.flatMap((q, k) => rdraw(q, x + 2, y + 2 + z * 1.05 + lh * 1.05 * k, z * 1.05)), ...ls.flatMap((q, k) => rdraw(q, x + 6, y + 2 + lh * 1.05 * hd.length + z + lh * k, z))] }; };
+  bs.push({ h: z * 1.14 + 5, d: (x, y) => [R(x, y, PW, z * 1.14 + 3, DARK), T(x + 3, y + z, 'TODAY', z * .95, 'CB', '#ffffff')] }, ...d.cases.map(row)); return bs;
+}
 function daySheet(d, { mine, room }) {
-  const n = d.cases.length, per = n === 5 || n === 6 ? 3 : 4, pages = [], sizes = []; let front = false;
+  const n = d.cases.length, per = 3, pages = [], sizes = []; let front = false; const fit = dayFit(d.cases, mine, room), { s, mode, one } = fit;
   for (let i = 0; i < n; i += per) {
-    const cs = d.cases.slice(i, i + per), nc = cols(cs.length), s = daySize(cs, mine, room), pw = grid(nc), ops = []; sizes.push(s);
-    topline(`${d.date} · ${d.crew}${d.crew ? ' · ' : ''}${n > 1 ? `cases ${cs[0].n}–${cs[cs.length - 1].n} of ${n}` : 'case 1 of 1'}`, mine ? (d.goal ? 'Goal for the day: ' + d.goal : '') : 'De-identified: age, sex, procedure only', ops);
-    cs.forEach((c, j) => flow(panel(c, s, pw, mine, room), M + j * (pw + G), ops));
-    // spare panels: a trimmed drug reference goes here when it fits, which saves the second page; the rest is ruled for notes
-    const slots = []; for (let j = cs.length; j < nc; j++) for (const [a, b] of halves) slots.push([M + j * (pw + G), a, b]);
-    const fr = mine && d.trim && i + per >= n && slots.length ? refWith(d, d.peds) : []; let fz = 9, ends = slots.map(q => q[1]);
-    if (fr.length) { while (fz >= 7.5 && !place(refBlocks(fr, fz, pw), slots, fz * .7).ok) fz -= .1; if (fz >= 7.5) { ends = place(refBlocks(fr, fz, pw), slots, fz * .7, ops).ends; front = true; } }
-    slots.forEach(([x, a, b], k) => { const used = ends[k] > a, top = a === Y0; if (top && !used) ops.push(R(x, Y0, pw, 14, GREY), T(x + 4, Y0 + 10, 'NOTES', 8, 'CB')); for (let y = used ? ends[k] + 20 : a + (top ? 34 : 18); y < b; y += 20) ops.push(L(x, y, x + pw, y, '#bbbbbb', .4)); });
-    folds(nc, ops); pages.push({ w: W, h: H, ops });
+    const cs = d.cases.slice(i, i + per), ops = []; sizes.push(s);
+    topline(`${d.date} · ${d.crew}${d.crew ? ' · ' : ''}${n > 1 ? cs.length > 1 ? `cases ${cs[0].n}–${cs[cs.length - 1].n} of ${n}` : `case ${cs[0].n} of ${n}` : 'case 1 of 1'}`, mine && d.goal ? 'Goal for the day: ' + d.goal : '', ops);
+    cs.forEach((c, j) => { const p = mode === 'C' ? panel(c, s, mine, room, 'C', 0) : pickUp(c, s, mine, room, one, fit.free); if (mode === 'C') flow(p.top, PX(j), ops); else { half(p.top, PX(j), halves[0], ops); half(p.bot, PX(j), halves[1], ops, 1); } });
+    // free panels: the day map, then a trimmed drug reference if it fits (saves the second page), then ruled notes
+    let slots = []; for (let j = cs.length; j < 3; j++) for (const [a, b] of halves) slots.push([PX(j), a, b]);
+    if (slots.length) {
+      const last = i + per >= n, fr = mine && d.trim && last ? refWith(d, d.peds) : [], mz = Math.min(8.4, Math.max(7.6, s)), map = d.today && last && !room && d.cases.some(c => c.proc !== 'Procedure') ? dayMap(d, mz) : [];
+      let mh = map.reduce((a, q) => a + q.h, 0), ends, fz = 0;
+      const tryRef = sl => { if (!fr.length) return 0; let q = 9; while (q >= 7.5 && !place(refBlocks(fr, q, PW), sl, q * .7).ok) q -= .1; return q >= 7.5 ? q : 0; };
+      const cut = sl => { if (!map.length || mh > HALF * 2) return sl; let left = mh + 6; return sl.map(([x, a, b], k) => { if (k > 1 || left <= 0) return [x, a, b]; const u = Math.min(left, b - a); left -= u; return [x, a + u, b]; }); };
+      const useMap = map.length && mh <= HALF && !(fr.length && !tryRef(cut(slots)) && tryRef(slots));
+      if (useMap) { let y = Y0; const x = slots[0][0]; for (const q of map) { ops.push(...q.d(x, y)); y += q.h; } slots = cut(slots); }
+      ends = slots.map(q => q[1]); fz = tryRef(slots); if (fz) { ends = place(refBlocks(fr, fz, PW), slots, fz * .7, ops).ends; front = true; }
+      slots.forEach(([x, a, b], k) => { const used = ends[k] > a, start = a === Y0; let y = ends[k]; if (b - y < 34) return; if (!used && (start || (useMap && k === 0) || (useMap && k === 1 && slots[0][2] - slots[0][1] < 34))) { ops.push(R(x, y + (start ? 0 : 4), PW, 12, GREY), T(x + 3, y + (start ? 0 : 4) + 9, 'NOTES', 8, 'CB')); y += start ? 12 : 16; } for (y += 18; y <= b - .5; y += 18) ops.push(L(x, y, x + PW, y, '#bbbbbb', .4)); });
+    }
+    folds(ops); pages.push({ w: W, h: H, ops });
   }
   if (mine && !front && (d.ref.length || d.peds.length)) { const r = refPage(d, d.peds); pages.push(r); sizes.ref = r.size; }
-  return { pages, sizes, front };
+  return { pages, sizes, front, fit };
 }
 function refBlocks(ref, fs, pw, band) {
   return ref.map(([t, ls]) => {
@@ -100,9 +153,9 @@ function refBlocks(ref, fs, pw, band) {
 function place(bs, slots, gapH, ops) { let i = 0; const ends = slots.map(s => s[1]); slots.forEach(([x, a, b], k) => { let y = a; while (i < bs.length && y + bs[i].h <= b + .01) { if (ops) ops.push(...bs[i].d(x, y)); y += bs[i].h + gapH; i++; } ends[k] = y; }); return { ok: i >= bs.length, ends }; }
 const refWith = (d, peds) => [...peds, ...d.ref];
 function refPage(d, peds) {
-  const pw = grid(3), slots = [0, 1, 2].flatMap(i => halves.map(([a, b]) => [M + i * (pw + G), a, b])), ref = refWith(d, peds); let fs = 9; while (fs > 3 && !place(refBlocks(ref, fs, pw), slots, fs * .7).ok) fs -= .1;
+  const pw = PW, slots = [0, 1, 2].flatMap(i => halves.map(([a, b]) => [M + i * (pw + G), a, b])), ref = refWith(d, peds); let fs = 9; while (fs > 3 && !place(refBlocks(ref, fs, pw), slots, fs * .7).ok) fs -= .1;
   const ops = []; topline(d.ref.length ? 'QUICK REFERENCE · adult' + (peds.length ? ' + child box' : '') : 'CHILD EMERGENCY DOSES', 'Typical ranges · confirm concentrations in Pyxis / pump library and staff preference', ops);
-  place(refBlocks(ref, fs, pw), slots, fs * .7, ops); folds(3, ops); return { w: W, h: H, ops, size: fs };
+  place(refBlocks(ref, fs, pw), slots, fs * .7, ops); folds(ops); return { w: W, h: H, ops, size: fs };
 }
 
 /* ---------- Case Plan sheet: portrait, one page per case ---------- */
@@ -141,7 +194,7 @@ function casePage(c, d, z, showRoom) {
     const t = lab || (c.hl[k] || k).toUpperCase(), lw = tw(clean(t), 'C', 6.3), val = clean(c.h[k] || ''); let q = z; while (q > 3.5 && tw(val, 'C', q) > x1 - x0 - lw - 4) q -= .1;
     ops.push(T(x0, y, t, 6.3, 'C', MID), L(x0 + lw + 2, y + 2, x1, y + 2, MID, .5), ...(val ? [T(x0 + lw + 4, y - 1.6 + (z - q) * .2, val, q)] : []));
   }
-  if (!c.noBig) ops.push(...frame(LX0, RX1, COM[0], COM[1], 'PATIENT SUMMARY · BIG PICTURE', 'for presenting: age, sex, procedure, then every condition in one place'), ...comL.map((q, i) => T(LX0 + 4, COM[0] + HB + z + 1.2 + ld(z) * i, q, z)));
+  if (!c.noBig) ops.push(...frame(LX0, RX1, COM[0], COM[1], 'PATIENT SUMMARY · ONE-LINER', 'for presenting: age, sex, procedure, then every condition in one place'), ...comL.map((q, i) => T(LX0 + 4, COM[0] + HB + z + 1.2 + ld(z) * i, q, z)));
   if (sides.L.length) ops.push(T(22, TP - 4, 'PRE-OP ASSESSMENT', 8.5, 'CB', INK)); if (sides.R.length) ops.push(T(sides.wide ? 22 : 305, TP - 4, 'ANESTHETIC PLAN' + (d.planTag ? ` (${d.planTag})` : ''), 8.5, 'CB', INK));
   for (const [b, y0, y1, a, e] of bot) { ops.push(...frame(LX0, RX1, y0, y1, b.title, b.hint)); [a, e].forEach((ls, i) => ls.forEach((q, j) => ops.push(T(LX0 + 4 + i * (RX1 - LX0) / 2, y0 + HB + z + 1.2 + ld(z) * j, q, z)))); }
   return { page: { w: 612, h: PH, ops }, ok };
