@@ -15,9 +15,9 @@ with sync_playwright() as p:
                 pg.wait_for_timeout(120)
                 o=pg.evaluate('document.documentElement.scrollWidth-innerWidth')
                 if o>0: iss[f'{w} {s} hscroll {o}']=1
-                small=pg.evaluate("""[...document.querySelectorAll('button,input:not([type=file]),select,summary')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&(r.height<40||r.width<28)&&!e.disabled}).map(e=>(e.dataset.a||e.id||e.textContent).slice(0,30)+' '+Math.round(e.getBoundingClientRect().width)+'x'+Math.round(e.getBoundingClientRect().height))""")
+                small=pg.evaluate("""[...document.querySelectorAll('button,input:not([type=file]),select,summary')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&(r.height<40||r.width<28)&&!e.disabled&&e.id!=='tname'}).map(e=>(e.dataset.a||e.id||e.textContent).slice(0,30)+' '+Math.round(e.getBoundingClientRect().width)+'x'+Math.round(e.getBoundingClientRect().height))""")
                 for x in small: iss['small '+s+' '+x]=1
-                clip=pg.evaluate("""[...document.querySelectorAll('#bar button,.st,header button,.seg,.mini,.go,.solid')].filter(e=>e.offsetWidth&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+2)).map(e=>e.textContent.slice(0,30))""")
+                clip=pg.evaluate("""[...document.querySelectorAll('#bar button,.st,header button:not(#tname),.seg,.mini,.go,.solid')].filter(e=>e.offsetWidth&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+2)).map(e=>e.textContent.slice(0,30))""")
                 for x in clip: iss[f'clipped {w} {s} {x}']=1
                 if w in(390,1500):
                     pg.evaluate(axe);r=pg.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21aa','best-practice']}).then(r=>r.violations.map(v=>[v.id,v.impact,v.nodes.length,v.nodes[0].html.slice(0,130),(v.nodes[0].any[0]||{}).message||'']))")

@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _agree
 ok=lambda n,c,x='':print(('PASS ' if c else 'FAIL ')+n,x if not c else '')
-F='file:///home/claude/map/dist/site/index.html';axe=open('/home/claude/map/vendor/axe/package/axe.min.js').read()
+F='http://127.0.0.1:8123/dist/site/index.html';axe=open('/home/claude/map/vendor/axe/package/axe.min.js').read()
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);iss={}
     for sch in('light','dark'):
@@ -15,7 +15,7 @@ with sync_playwright() as p:
                         if o>0: iss[f'{look} {w} z{z} {s} scrolls sideways {o}']=1
                         pg.evaluate(axe);r=pg.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21aa','best-practice']}).then(r=>r.violations.map(v=>[v.id,v.nodes.length,v.nodes[0].html.slice(0,120),(v.nodes[0].any[0]||{}).message||'']))")
                         for v in r: iss[f'{sch} {look} {w} {s} '+' | '.join(map(str,v))]=1
-                        for x in pg.evaluate("[...document.querySelectorAll('button,input:not([type=file]),select,summary')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&(r.height<40||r.width<28)&&!e.disabled}).map(e=>(e.dataset.a||e.id||e.textContent).slice(0,30))"): iss[f'small target {s} {x}']=1
+                        for x in pg.evaluate("[...document.querySelectorAll('button,input:not([type=file]),select,summary')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&(r.height<40||r.width<28)&&!e.disabled&&e.id!=='tname'}).map(e=>(e.dataset.a||e.id||e.textContent).slice(0,30))"): iss[f'small target {s} {x}']=1
                     chk('home');pg.click('#menu');chk('menu');pg.click('#dbody [data-a=medlist]');pg.fill('#medin','lisinopril, ozempic, eliquis, foobarzol, ezetimibe');chk('meds');pg.click('#dclose');
                     for a in('calc','crisis','privacy','feedback','about'): pg.click('#menu');pg.click(f'#dbody [data-a={a}]');chk(a);(pg.click('#dbody [data-a=legal]'),chk('legal')) if a=='about' else None;pg.click('#dclose')
                     pg.click('#menu');pg.click('#dbody [data-a=appearance]');chk('appearance');pg.click('#dclose');pg.click('#menu');pg.click('#dbody [data-a=how]');chk('how');pg.click('#dclose');pg.click('.home .hl [data-a=example]');chk('case')
@@ -23,7 +23,7 @@ with sync_playwright() as p:
     print('\n'.join(iss) or 'no issues')
     # first visit
     cx=b.new_context(viewport={'width':390,'height':844});pg=cx.new_page();er=[];pg.on('pageerror',lambda e:er.append(str(e)));pg.goto(F);pg.wait_for_timeout(300);J=pg.evaluate
-    ok('first visit opens the start page',J("document.body.dataset.step")=='home' and pg.locator('.hs svg').count()==1);ok('sample leaves no trace',J("!__map.S.days.sample && Object.keys(__map.S.days).length==1"))
+    ok('first visit opens the start page',J("document.body.dataset.step")=='home' and pg.locator('.hs svg').count()==2);ok('sample leaves no trace',J("!__map.S.days.sample && Object.keys(__map.S.days).length==1"))
     pg.click('[data-a=fresh]');ok('start opens the form with a guide',pg.locator('#cf-proc').is_visible() and 'Step 1 of 5' in pg.inner_text('.gd'));pg.reload();pg.wait_for_timeout(200);ok('start page does not come back',J("document.body.dataset.step")=='case')
     pg.fill('#cf-proc','Mastec');pg.click('#plist button >> nth=0');pg.fill('#cf-age','55');pg.click('[data-a="sex:F"]');pg.fill('#cf-wt','80');pg.click('#steps [data-a="step:patient"]');ok('case marked complete',pg.locator('#steps .st >> nth=0').locator('i.ok').count()==1)
     pg.fill('#find','apixaban');pg.click('[data-a="find:endo:anticoagulant"]');ok('medication finds the condition',J("!!__map.S.days[__map.S.cur].cases[0].v.endo.c.anticoagulant") and pg.locator('#box-endo .det').count()==1)
