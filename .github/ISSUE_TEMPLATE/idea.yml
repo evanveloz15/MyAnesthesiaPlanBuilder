@@ -1,0 +1,25 @@
+name: Suggestion
+description: A missing procedure, option, medication or feature
+title: "Idea: "
+labels: ["idea"]
+body:
+  - type: markdown
+    attributes:
+      value: "**This report is public. Do not include patient information.**"
+  - type: textarea
+    id: details
+    attributes:
+      label: What would make this more useful in your cases?
+    validations:
+      required: true
+  - type: input
+    id: context
+    attributes:
+      label: Version and page (filled in by the site)
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before submitting
+      options:
+        - label: This report contains no patient information.
+          required: true

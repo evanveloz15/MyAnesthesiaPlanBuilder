@@ -1,4 +1,5 @@
 from playwright.sync_api import sync_playwright
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _agree
 import json,subprocess,random,re,collections
 U='file:///home/claude/map/dist/site/index.html#new';axe=open('/home/claude/map/vendor/axe/package/axe.min.js').read()
 with sync_playwright() as p:

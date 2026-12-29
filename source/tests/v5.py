@@ -1,6 +1,7 @@
 # version 5: new wording keeps every old plan, ASA, technique, STOP-BANG, Apfel, TIVA rule, references
 import sys
 from playwright.sync_api import sync_playwright
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _agree
 ok=lambda n,c,x='':print(('PASS ' if c else 'FAIL ')+n,x if not c else '')
 U='file:///home/claude/map/dist/site/index.html#new';OLD=sys.argv[1] if len(sys.argv)>1 else ''
 with sync_playwright() as p:
@@ -28,5 +29,5 @@ with sync_playwright() as p:
     t=pg.inner_text('body');ok('Apfel shown','Apfel score' in t);ok('no TIVA from score alone',pg.locator('[data-a^="sug:"][data-a*="tiva"]').count()==0)
     ok('technique',J("__map.model().cases[0].tech")!='',J("__map.model().cases[0].tech"));print('  technique:',J("__map.model().cases[0].tech"))
     ops=[o for o in J("__map.build(true).pages.flatMap(p=>p.ops.filter(o=>o.k==='t').map(o=>o.t||o.s||''))")];ok('ASA + technique on the sheet','III' in ops and J("__map.model().cases[0].tech") in ops,[o for o in ops if 'ASA' in o or 'GA' in o])
-    pg.evaluate("document.querySelector('[data-a=about]').click()");pg.wait_for_timeout(100);t=pg.inner_text('dialog[open]');ok('about states intended use and review status','Intended use' in t and 'review is pending' in t);pg.click('dialog[open] [data-a=refs]');ok('references open',pg.locator('dialog[open] .rl li').count()>15)
+    pg.evaluate("document.querySelector('[data-a=about]').click()");pg.wait_for_timeout(100);t=pg.inner_text('dialog[open]');ok('about states intended use and review status','Who it is for' in t and 'Attending review' in t and 'Pending' in t);pg.click('dialog[open] [data-a=refs]');ok('references open',pg.locator('dialog[open] .rl li').count()>15)
     ok('fits a phone',J('document.documentElement.scrollWidth<=innerWidth'));ok('errors',not er,er);b.close()

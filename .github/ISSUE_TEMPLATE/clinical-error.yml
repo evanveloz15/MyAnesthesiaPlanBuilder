@@ -1,0 +1,30 @@
+name: Clinical content error
+description: A drug, dose, option or note is wrong or out of date
+title: "Clinical: "
+labels: ["clinical"]
+body:
+  - type: markdown
+    attributes:
+      value: "**This report is public. Do not include patient information.**"
+  - type: textarea
+    id: details
+    attributes:
+      label: What is wrong, and what should it say?
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Supporting source
+      description: Guideline, FDA label or article. Clinical changes need one.
+  - type: input
+    id: context
+    attributes:
+      label: Version and page (filled in by the site)
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before submitting
+      options:
+        - label: This report contains no patient information.
+          required: true

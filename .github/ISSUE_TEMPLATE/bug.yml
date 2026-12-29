@@ -1,0 +1,25 @@
+name: Something not working
+description: A button, page, PDF or saved plan misbehaves
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "**This report is public. Do not include patient information.**"
+  - type: textarea
+    id: details
+    attributes:
+      label: What did you do, what happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: context
+    attributes:
+      label: Version and page (filled in by the site)
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before submitting
+      options:
+        - label: This report contains no patient information.
+          required: true

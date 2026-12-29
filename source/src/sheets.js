@@ -125,7 +125,7 @@ function daySheet(d, { mine, room }) {
   const n = d.cases.length, per = 3, pages = [], sizes = []; let front = false; const fit = dayFit(d.cases, mine, room), { s, mode, one } = fit;
   for (let i = 0; i < n; i += per) {
     const cs = d.cases.slice(i, i + per), ops = []; sizes.push(s);
-    topline(`${d.date} · ${d.crew}${d.crew ? ' · ' : ''}${n > 1 ? cs.length > 1 ? `cases ${cs[0].n}–${cs[cs.length - 1].n} of ${n}` : `case ${cs[0].n} of ${n}` : 'case 1 of 1'}`, mine && d.goal ? 'Objective: ' + d.goal : '', ops);
+    ops.push(T(W / 2, 600.6, 'Preparation aid for clinician use. Verify every dose. Not an order or part of the medical record.', 4.7, 'C', '#555555', 'c')); topline(`${d.date ? d.date + ' · ' : ''}${d.crew}${d.crew ? ' · ' : ''}${n > 1 ? cs.length > 1 ? `cases ${cs[0].n}–${cs[cs.length - 1].n} of ${n}` : `case ${cs[0].n} of ${n}` : 'case 1 of 1'}`, mine && d.goal ? 'Objective: ' + d.goal : '', ops);
     cs.forEach((c, j) => { const p = mode === 'C' ? panel(c, s, mine, room, 'C', 0) : pickUp(c, s, mine, room, one, fit.free); if (mode === 'C') flow(p.top, PX(j), ops); else { half(p.top, PX(j), halves[0], ops); half(p.bot, PX(j), halves[1], ops, 1); } });
     // free panels: the day map, then a trimmed drug reference if it fits (saves the second page), then ruled notes
     let slots = []; for (let j = cs.length; j < 3; j++) for (const [a, b] of halves) slots.push([PX(j), a, b]);
@@ -189,7 +189,7 @@ function casePage(c, d, z, showRoom) {
     let y = TP; col.forEach((b, i) => { const h = HB + need[i] + Math.max(spare, 0); ops.push(...frame(x0, x1, y, y + h, b.title, b.hint), ...ls[i].map((q, j) => T(x0 + 4, y + HB + z + 1.2 + ld(z) * j, q, z))); y += h + GP; });
   }
   ops.push(T(22, 34, 'CASE PLAN', 15, 'CB', INK), T(122, 34, 'Case #', 12, 'CB', INK), T(204, 34, 'of', 12, 'CB', INK), R(168, 19, 30, 20, null, MID, .8), R(220, 19, 30, 20, null, MID, .8), T(183, 33.5, String(c.n), 11, 'C', '#000000', 'c'), T(235, 33.5, String(d.cases.length), 11, 'C', '#000000', 'c'),
-    T(404, 30, 'DATE', 6.3, 'C', MID), L(424, 32, 470, 32, MID, .5), T(428, 29.5, d.date, z), T(476, 30, 'De-identified: age, sex, procedure only', 6.3, 'C', MID), L(22, 46, 590, 46, INK, 1.2));
+    T(404, 30, 'DATE', 6.3, 'C', MID), L(424, 32, 470, 32, MID, .5), T(428, 29.5, d.date, z), T(476, 25.5, 'Preparation aid for clinician use. Verify doses.', 5, 'C', MID), T(476, 31.5, 'Not an order or medical record. De-identified.', 5, 'C', MID), L(22, 46, 590, 46, INK, 1.2));
   for (const [y, cells] of HDR) for (const [x0, x1, lab, k] of cells) {
     const t = lab || (c.hl[k] || k).toUpperCase(), lw = tw(clean(t), 'C', 6.3), val = clean(c.h[k] || ''); let q = z; while (q > 3.5 && tw(val, 'C', q) > x1 - x0 - lw - 4) q -= .1;
     ops.push(T(x0, y, t, 6.3, 'C', MID), L(x0 + lw + 2, y + 2, x1, y + 2, MID, .5), ...(val ? [T(x0 + lw + 4, y - 1.6 + (z - q) * .2, val, q)] : []));

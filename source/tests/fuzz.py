@@ -1,4 +1,5 @@
 from playwright.sync_api import sync_playwright
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _agree
 import random,re,subprocess,base64,math
 U='file:///home/claude/map/dist/site/index.html#new'
 norm=lambda s:re.sub(r'[\s•☐★]+','',s)

@@ -12,12 +12,20 @@ For anesthesia clinicians and supervised trainees, as an educational and case-pr
 
 ## Privacy
 
-- Runs entirely in the browser. Nothing entered is transmitted.
+- Runs entirely in the browser. A content security policy blocks the page from sending data anywhere.
+- Detectable identifiers are removed before anything is saved, and patient details are erased the day after the case.
+- GitHub, which hosts the site, logs visitor IP addresses for security.
 - De-identified data only: age, sex and procedure. Do not enter names, dates of birth or record numbers.
 
 ## Reporting an error
 
-Open an issue and name the section and the source that supports the correction. Issues are public: do not include patient information.
+Use Feedback on the site, or open an issue. Name the section and the source that supports the correction. Issues are public: do not include patient information. See `source/FEEDBACK.md` for how reports are handled.
+
+## Terms
+
+Use is subject to the [Terms of Use and Privacy Notice](https://evanveloz15.github.io/MyAnesthesiaPlanBuilder/#terms). Provided as is, without warranty. All clinical decisions belong to the treating clinician.
+
+Third-party software: jsPDF (MIT), Atkinson Hyperlegible (SIL OFL), DejaVu fonts (Bitstream Vera and Arev licenses).
 
 ## Files
 

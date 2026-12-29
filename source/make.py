@@ -15,7 +15,7 @@ with sync_playwright() as p:
     except Exception: b = p.webkit.launch()
     pg = b.new_page(); pg.goto('file://' + src); pg.wait_for_timeout(400)
     r = pg.evaluate("""async D => { const S = __map.S, d = S.days[S.cur], ids = new Set(['big', ...__map.tpl().boxes.map(b => b.id)]), bad = [];
-      d.f = { ...d.f, ...D.f }; d.cases = D.cases.map((c, i) => { const v = {}; for (const [k, t] of Object.entries(c)) { if (k === 'f') continue; if (!ids.has(k)) { bad.push(k); continue; } v[k] = { t: Array.isArray(t) ? t.join('\\n') : String(t), c: {} }; } return { id: 'm' + i, wb: 'a', st: '', f: c.f, v }; });
+      S.ui.pr = { ref: 'all', off: [], sec: [], date: true }; d.f = { ...d.f, ...D.f }; d.cases = D.cases.map((c, i) => { const v = {}; for (const [k, t] of Object.entries(c)) { if (k === 'f') continue; if (!ids.has(k)) { bad.push(k); continue; } v[k] = { t: Array.isArray(t) ? t.join('\\n') : String(t), c: {} }; } return { id: 'm' + i, wb: 'a', st: '', f: c.f, v }; });
       const b64 = async x => { const a = new Uint8Array(await x.arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); }, o = {};
       for (const [n, m] of [['Print', true], ['for Senior', false]]) { const q = __map.build(m); o[n] = await b64(SHEETS.pdf(q.pages, 'Day Sheet')); o.fit = q.fit; }
       return { o, bad, checks: __map.checks().map(x => x.c + ': ' + x.m) }; }""", day)

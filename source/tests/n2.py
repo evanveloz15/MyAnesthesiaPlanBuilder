@@ -1,4 +1,5 @@
 from playwright.sync_api import sync_playwright
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _agree
 ok=lambda n,c,x='':print(('PASS ' if c else 'FAIL ')+n,x if not c else '')
 U='file:///home/claude/map/dist/site/index.html#new'
 with sync_playwright() as p:
@@ -15,7 +16,7 @@ with sync_playwright() as p:
         # other tab
         p2=cx.new_page();p2.goto(U);p2.wait_for_timeout(300);p2.tap('#steps [data-a="step:case"]');p2.fill('#cf-surg','Newname');p2.wait_for_timeout(500);pg.wait_for_timeout(300);ok('other tab picked up',J("__map.model().cases[0].h.surg")=='Newname',J("__map.model().cases[0].h.surg"));p2.close()
         # stale day
-        J("()=>{const S=__map.S;S.days[S.cur].f.date='2020-01-06'}");pg.tap('#steps [data-a="step:plan"]');ok('old-day prompt',pg.is_visible('#old') and '01/06' in pg.inner_text('#old'));pg.tap('#old [data-a=newday]');ok('new weekday',J("(()=>{const [y,m,d]=__map.S.days[__map.S.cur].f.date.split('-');return new Date(y,m-1,d).getDay()%6})()")!=0 and not pg.is_visible('#old'));pg.tap('#menu');pg.tap('#dbody [data-a=lib]');ok('old day kept',pg.locator('#llist .lg').count()>=1);pg.tap('#dclose')
+        J("()=>{const S=__map.S;S.days[S.cur].f.date='2020-01-06'}");pg.tap('#steps [data-a="step:plan"]');ok('old-day prompt',pg.is_visible('#old') and '01/06' in pg.inner_text('#old'));pg.tap('#old [data-a=newday]');ok('new weekday',J("(()=>{const [y,m,d]=__map.S.days[__map.S.cur].f.date.split('-');return new Date(y,m-1,d).getDay()%6})()")!=0 and not pg.is_visible('#old'));pg.tap('#menu');pg.tap('#dbody [data-a=lib]');ok('old day kept',J("Object.values(__map.S.days).some(d=>d.f.date=='2020-01-06')"));pg.tap('#dclose')
         pg.reload();pg.wait_for_timeout(300);ok('reload fine',J("Object.keys(__map.S.days).length")==2)
         # a year of cases
         r=J("()=>{const S=__map.S,o=JSON.stringify(Object.values(S.days)[0]);for(let i=0;i<250;i++){const d=JSON.parse(o);d.id='y'+i;d.cases=Array.from({length:4},()=>JSON.parse(JSON.stringify(d.cases[0])));S.days['y'+i]=d}return 1}");t=J("()=>{const t=performance.now();document.querySelector('#steps [data-a=\"step:plan\"]').click();document.querySelector('.bh').click();return Math.round(performance.now()-t)}");ok('1000 saved cases still fast',t<400,t);print('  ms',t)
