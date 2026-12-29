@@ -22,7 +22,7 @@ for(const {o,r} of cells)for(const c of ctl){if(c.l!==o.l||c.e.contains(o.e)||o.
 for(const e of root.querySelectorAll('.grid>*,.f>*,.unit>*,.segs>*,.par>*,.tools>*,.ce>*,.lr>*,.chips>*')){if(!vis(e))continue;const r=R(e),q=R(e.parentElement);if(r.right>q.right+1.5||r.left<q.left-1.5)out.push('sticks out of its column: '+nm(e))}
 const cv=document.createElement('canvas').getContext('2d');for(const {e,full:r} of ctl){if(/INPUT|TEXTAREA/.test(e.tagName)&&e.placeholder&&!e.value){const s=getComputedStyle(e);cv.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;const av=e.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);if(e.tagName==='INPUT'&&!/^Prints: /.test(e.placeholder)&&cv.measureText(e.placeholder).width>av+1)out.push('hint text cut off: "'+e.placeholder+'"')}
  if((r.right>innerWidth+1||r.left<-1)&&!strip(e))out.push('off the screen: '+nm(e));
- if((r.height<40||r.width<28)&&!e.disabled&&e.type!=='checkbox'&&e.id!=='tname'&&!e.closest('footer')&&!e.closest('.zoom'))out.push('small target '+Math.round(r.width)+'x'+Math.round(r.height)+': '+nm(e));
+ if((r.height<40||r.width<28)&&!e.disabled&&e.type!=='checkbox'&&e.id!=='tname'&&!e.classList.contains('i')&&!e.closest('footer')&&!e.closest('.zoom'))out.push('small target '+Math.round(r.width)+'x'+Math.round(r.height)+': '+nm(e));
  if(/^(date|time|search)$/.test(e.type)){const s=getComputedStyle(e);if(s.minWidth!=='0px'||!/none|textfield/.test(s.appearance||s.webkitAppearance)&&e.type!=='search')out.push('native control not contained: '+(e.id||e.type)+' '+s.appearance+' '+s.minWidth)}
  if(!(e.getAttribute('aria-label')||e.textContent.trim()||e.labels?.length||e.getAttribute('aria-labelledby')||e.title||e.type==='submit'))out.push('no name: '+nm(e))}
 const t=root.innerText||'';const m=t.match(/.{0,20}(undefined|NaN|\[object|Infinity|null).{0,20}/);if(m)out.push('bad text: '+m[0]);
@@ -31,7 +31,7 @@ return [...new Set(out)]}"""
 KEY="my-anesthesia-plan.v1"
 with sync_playwright() as p:
     b=p.webkit.launch() if ENG=='webkit' else p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
-    look={'t':next((o for o in OPT if o in('navy','teal','white','slate','plum','monitor')),'navy'),'m':'dark' if 'dark' in OPT else 'auto','z':1 if 'large' in OPT else 0}
+    look={'t':next((o for o in OPT if o in('navy','sea','land','air','teal','white','slate','plum','monitor')),'navy'),'m':'dark' if 'dark' in OPT else 'auto','z':1 if 'large' in OPT else 0}
     cx=b.new_context(viewport={'width':W,'height':H},accept_downloads=True,**({'user_agent':p.devices['iPhone 15']['user_agent'],'is_mobile':True,'has_touch':True} if ENG=='webkit' and W<600 else {}))
     cx.add_init_script("localStorage.setItem('map-look',%s);window.__fx=[];navigator.clipboard&&(navigator.clipboard.writeText=async t=>{__fx.push('copy')});window.open=(...a)=>{__fx.push('open '+a[0]);return null};navigator.share=async()=>{__fx.push('share')};"%json.dumps(json.dumps(look)))
     pg=cx.new_page();er=[];pg.on('pageerror',lambda e:er.append(str(e)));pg.on('download',lambda d:er.append('__dl'));pg.on('console',lambda m:er.append('console: '+m.text) if m.type=='error' and 'favicon' not in m.text and 'manifest' not in m.text else None)

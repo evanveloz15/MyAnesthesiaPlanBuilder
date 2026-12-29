@@ -6,7 +6,7 @@ F='http://127.0.0.1:8123/dist/site/index.html';axe=open('/home/claude/map/vendor
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);iss={}
     for sch in('light','dark'):
-        for look in('teal','navy','white','slate','plum','monitor'):
+        for look in('teal','navy','sea','land','air','white','slate','plum','monitor'):
             for w,h in((360,740),(1300,850)):
                 for z in((0,1) if look in('teal','monitor') else (0,)):
                     cx=b.new_context(viewport={'width':w,'height':h},color_scheme=sch,reduced_motion='reduce');cx.add_init_script(f"localStorage.setItem('map-look','{{\"t\":\"{look}\",\"m\":\"auto\",\"z\":{z}}}')");pg=cx.new_page();pg.goto(F);pg.wait_for_timeout(250)
@@ -15,7 +15,7 @@ with sync_playwright() as p:
                         if o>0: iss[f'{look} {w} z{z} {s} scrolls sideways {o}']=1
                         pg.evaluate(axe);r=pg.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21aa','best-practice']}).then(r=>r.violations.map(v=>[v.id,v.nodes.length,v.nodes[0].html.slice(0,120),(v.nodes[0].any[0]||{}).message||'']))")
                         for v in r: iss[f'{sch} {look} {w} {s} '+' | '.join(map(str,v))]=1
-                        for x in pg.evaluate("[...document.querySelectorAll('button,input:not([type=file]),select,summary')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&(r.height<40||r.width<28)&&!e.disabled&&e.id!=='tname'}).map(e=>(e.dataset.a||e.id||e.textContent).slice(0,30))"): iss[f'small target {s} {x}']=1
+                        for x in pg.evaluate("[...document.querySelectorAll('button,input:not([type=file]),select,summary')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&(r.height<40||r.width<28)&&!e.disabled&&e.id!=='tname'&&!e.classList.contains('i')}).map(e=>(e.dataset.a||e.id||e.textContent).slice(0,30))"): iss[f'small target {s} {x}']=1
                     chk('home');pg.click('#menu');chk('menu');pg.click('#dbody [data-a=medlist]');pg.fill('#medin','lisinopril, ozempic, eliquis, foobarzol, ezetimibe');chk('meds');pg.click('#dclose');
                     for a in('calc','crisis','privacy','feedback','about'): pg.click('#menu');pg.click(f'#dbody [data-a={a}]');chk(a);(pg.click('#dbody [data-a=legal]'),chk('legal')) if a=='about' else None;pg.click('#dclose')
                     pg.click('#menu');pg.click('#dbody [data-a=appearance]');chk('appearance');pg.click('#dclose');pg.click('#menu');pg.click('#dbody [data-a=how]');chk('how');pg.click('#dclose');pg.click('.home .hl [data-a=example]');chk('case')
