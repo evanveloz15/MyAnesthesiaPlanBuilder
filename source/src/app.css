@@ -186,3 +186,6 @@ button{overflow-wrap:normal}@media(max-width:360px){.seg2 .seg{padding-inline:4p
 @media(min-width:1080px) and (max-width:1200px){header h1{font-size:19px}}
 .co,.co *{overflow-wrap:anywhere;min-width:0}
 .mw{grid-column:1/-1;min-height:54px;display:flex;align-items:center;justify-content:center;gap:10px}.mw svg{width:24px;height:24px}
+.crs{display:grid;gap:12px}.crow{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px 14px;display:grid;gap:10px}.crow[data-on]{border-color:var(--fill)}.crh{display:flex;justify-content:space-between;align-items:center}.crh b{font-size:17px}.crow .grid{gap:10px}
+.co,.co *{overflow-wrap:anywhere;min-width:0}
+select{overflow:hidden;text-overflow:ellipsis;max-width:100%}

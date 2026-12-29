@@ -24,7 +24,7 @@ with sync_playwright() as p:
         st('patient');op('neuro');a=pg.locator('#box-neuro .chip').count();pg.tap('[data-a="morechips:neuro"]');ok('more options',pg.locator('#box-neuro .chip').count()>a+6)
         # fold never changes
         x=J("""()=>{const r=[],S=__map.S,d=S.days[S.cur],o=JSON.stringify(d.cases[0]);for(const n of[1,2,3,4,5,6,7]){d.cases=Array.from({length:n},(_,i)=>({...JSON.parse(o),id:'k'+i}));const q=__map.build(true);r.push([n,q.pages.length,q.pages.slice(0,Math.ceil(n/3)).map(p=>p.ops.filter(o=>o.k==='l'&&o.dash).map(o=>[o.x1,o.y1,o.x2,o.y2].map(v=>Math.round(v)).join()).join(' ')).join('|').split('|').every((v,i,a)=>v===a[0]),q.fit.s,q.pages.flatMap(p=>p.ops).filter(o=>o.k==='t'&&/fold|flip on/i.test(o.s)).length])}d.cases=[JSON.parse(o)];return r}""")
-        ok('always three panels, same fold',all(r[2] for r in x),x);ok('text size same for 1 to 7 cases',len({r[3] for r in x})==1,[r[3] for r in x]);ok('no fold instructions',all(r[4]==0 for r in x))
+        ok('always three panels, same fold',all(r[2] for r in x),x);ok('text size same for 1 to 7 cases (within the QR allowance)',len({r[3] for r in x})==1,[r[3] for r in x]);ok('no fold instructions',all(r[4]==0 for r in x))
         # nothing printed on or across a fold
         ok('nothing crosses the folds',J("""()=>{const q=__map.build(true),p=q.pages[0],W=(792-32-28)/3;return p.ops.filter(o=>!o.dash&&(o.k==='r'||o.k==='l')).every(o=>{const a=o.k==='r'?o.x:o.x1,b=o.k==='r'?o.x+o.w:o.x2,t=o.k==='r'?o.y:Math.min(o.y1,o.y2),e=o.k==='r'?o.y+o.h:Math.max(o.y1,o.y2);return [1,2].every(k=>{const x=16+k*(W+14)-7;return b<=x||a>=x})&&(e<=306||t>=306)})}"""))
         # plans and templates saved before this version

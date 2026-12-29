@@ -183,7 +183,7 @@ Prostatic urethral lift|L|cysto|UroLift, BPH
 Water vapor prostate therapy|L|cysto|Rezum, BPH
 Aquablation of the prostate|L||AquaBeam, BPH
 Bladder Botox injection|L|cysto|onabotulinumtoxin, overactive bladder
-Prostate biopsy|L||TRUS, transperineal, fusion
+Prostate biopsy|L||TRUS, transperineal, MRI fusion biopsy
 Prostate brachytherapy|L||seeds
 Prostate cryoablation|L||HIFU
 Rectal spacer and fiducial placement|L||SpaceOAR
@@ -1008,7 +1008,7 @@ Facet or medial branch block|P|mac|MBB
 Radiofrequency ablation, spine|P*|mac|RFA, rhizotomy
 Sacroiliac joint injection|P*|mac|SI joint
 Basivertebral nerve ablation|P||Intracept
-Genicular nerve ablation|S*|mac|knee
+Genicular nerve ablation|S*|mac|knee pain
 Stellate ganglion block|S*|mac|PTSD, CRPS
 Lumbar sympathetic block|P*|mac|CRPS
 Celiac plexus block|P||pancreatic cancer

@@ -3,11 +3,14 @@
 {
 const DARK = '#202020', GREY = '#E4E4E4', LINE = '#888888', INK = '#1a1a1f', MID = '#737379', HINT = '#8c8c94', BAND = '#e0e0e6';
 const F = window.FONTS;
-const clean = s => [...String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g, ' ')].map(ch => F.C.w[ch] != null ? ch : ch === '\u2009' || ch === '\u202f' ? ' ' : '?').join('');
+const GL = '\ue000'; for (const f of ['C', 'CB']) F[f].w[GL] = F[f].w[' '];
+const clean = s => [...String(s ?? '').replaceAll(GL, ' ').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g, ' ')].map(ch => F.C.w[ch] != null ? ch : ch === '\u2009' || ch === '\u202f' ? ' ' : '?').join('');
 const tw = (s, f, z) => { let n = 0; for (const ch of s) n += F[f].w[ch] ?? 600; return n * z / 1000; };
+/* A number never separates from its unit at the end of a line */
+const glue = s => clean(s).replace(/(\d) (?=(?:mg|mcg|g|kg|units?|U|mL|L|cm|mmHg|min)\b)/g, '$1' + GL).replace(/(mg\/kg) = (?=\d)/g, `$1${GL}=${GL}`);
 const wrap = (s, w, f, z) => {
   const out = []; let cur = '';
-  for (let word of clean(s).split(/ +/)) {
+  for (let word of glue(s).split(/ +/)) {
     while (tw(word, f, z) > w && word.length > 1) { let i = word.length; while (i > 1 && tw(word.slice(0, i), f, z) > w) i--; if (cur) { out.push(cur); cur = ''; } out.push(word.slice(0, i)); word = word.slice(i); }
     const t = cur ? cur + ' ' + word : word;
     if (tw(t, f, z) <= w) cur = t; else { out.push(cur); cur = word; }
@@ -28,7 +31,7 @@ const halves = [[Y0, MIDY - HG / 2], [MIDY + HG / 2, H - M]], HALF = halves[0][1
 /* Wrap text that mixes bold and regular. Returns lines of [text, bold, x] */
 const rwrap = (runs, w, z) => {
   const out = [[]]; let x = 0;
-  for (const [t, b] of runs) for (const word of clean(t).split(/ +/).filter(Boolean)) {
+  for (const [t, b] of runs) for (const word of glue(t).split(/ +/).filter(Boolean)) {
     const f = b ? 'CB' : 'C', sp = x ? tw(' ', f, z) : 0; let q = word, n = tw(q, f, z);
     if (x && x + sp + n > w) { out.push([]); x = 0; } else x += sp;
     while (n > w && q.length > 1) { let i = q.length; while (i > 1 && tw(q.slice(0, i), f, z) > w) i--; out[out.length - 1].push([q.slice(0, i), b, x]); out.push([]); x = 0; q = q.slice(i); n = tw(q, f, z); }
@@ -106,10 +109,17 @@ function flow(units, x, ops) {
   }
   return i >= units.length;
 }
+/* Website address and QR code (https://evanveloz15.github.io/MyAnesthesiaPlanBuilder) at the foot of a sheet. Switched off under What prints */
+let WEB = true; const SITE = 'evanveloz15.github.io/MyAnesthesiaPlanBuilder', QRW = 26, QB = 31;
+const QR = '1fca537f,105d7141,1748045d,1757fa5d,174a9f5d,105c3541,1fd5557f,d3700,1f77e8aa,131e1371,e406000,90853ea,e78ca0c,53256f1,1951bd3c,1a1f6512,f75ed0c,148cbef5,13e93944,14b264b2,13ffd9f7,1e1f1f,1fdc375c,104d7110,175949f4,17527d2d,175139fe,1050137a,1fdbce74'.split(',').map(h => parseInt(h, 16).toString(2).padStart(29, '0'));
+function qrOps(x, y) { const m = QRW / 29, out = []; QR.forEach((r, j) => { for (const k of r.matchAll(/1+/g)) out.push(R(x + k.index * m, y + j * m, k[0].length * m, m + .02, '#000000')); }); return out; }
+function webStrip(x1, y1) { const y = y1 - QRW, x = x1 - QRW - 6; return [...qrOps(x1 - QRW, y), T(x, y + 8.5, 'My Anesthesia Plan Builder', 6.4, 'CB', INK, 'r'), T(x, y + 16.5, SITE, 6.4, 'C', INK, 'r'), T(x, y + 24, 'Drug sources and terms of use on the website', 5.4, 'C', '#555555', 'r')]; }
+const foot = (t, qr) => T(W / 2, 600.6, t + (WEB && !qr ? '  ·  ' + SITE : ''), 4.7, 'C', '#555555', 'c');
 /* One text size for the whole day, and the plan always starts at the fold. Each case picks which short sections sit under the patient */
 const UPS = ['r', 'rg', 'rgc', 'g', 'gc', ''];
-function pickUp(c, s, mine, room, one, free) { for (const m of UPS) { const p = panel(c, s, mine, room, m, one); if (tall(p.top) <= HALF && tall(p.bot) <= HALF - free) return p; } return null; }
-function dayFit(cs, mine, room) {
+function pickUp0(c, s, mine, room, one, free) { for (const m of UPS) { const p = panel(c, s, mine, room, m, one); if (tall(p.top) <= HALF && tall(p.bot) <= HALF - free) return p; } return null; }
+function dayFit(cs, mine, room, qr) {
+  const pickUp = (c, s, mine, room, one, free) => pickUp0(c, s, mine, room, one, free + (qr && cs.indexOf(c) % 3 === 2 ? QB : 0));
   // free = room left to write under Team STEPPS
   for (const [one, min, free] of [[1, 7.6, 32], [1, 7.5, 18], [0, 7, 18], [0, 6.7, 0]]) for (let s = 8.4; s >= min - .001; s -= .1) if (cs.every(c => pickUp(c, s, mine, room, one, free))) return { s, one, free, mode: 'split' };
   let s = 7.4; while (s > 3 && !cs.every(c => flow(panel(c, s, mine, room, 'C', 0).top, 0))) s -= .05; return { s, mode: 'C', one: 0 };
@@ -122,11 +132,11 @@ function dayMap(d, z) {
   bs.push({ h: z * 1.14 + 5, d: (x, y) => [R(x, y, PW, z * 1.14 + 3, DARK), T(x + 3, y + z, 'DAY OVERVIEW', z * .95, 'CB', '#ffffff')] }, ...d.cases.map(row)); return bs;
 }
 function daySheet(d, { mine, room }) {
-  const n = d.cases.length, per = 3, pages = [], sizes = []; let front = false; const fit = dayFit(d.cases, mine, room), { s, mode, one } = fit;
+  const n = d.cases.length, per = 3, pages = [], sizes = []; let front = false; const f0 = dayFit(d.cases, mine, room), f1 = WEB && dayFit(d.cases, mine, room, 1), Q = f1 && f1.mode === 'split' && (f1.s >= 7.95 || f1.s >= f0.s - .15) && f1.one >= f0.one, fit = Q ? f1 : f0, { s, mode, one } = fit;
   for (let i = 0; i < n; i += per) {
-    const cs = d.cases.slice(i, i + per), ops = []; sizes.push(s);
-    ops.push(T(W / 2, 600.6, 'Preparation aid for clinician use. Verify every dose. Not an order or part of the medical record.', 4.7, 'C', '#555555', 'c')); topline(`${d.date ? d.date + ' · ' : ''}${d.crew}${d.crew ? ' · ' : ''}${n > 1 ? cs.length > 1 ? `cases ${cs[0].n}–${cs[cs.length - 1].n} of ${n}` : `case ${cs[0].n} of ${n}` : 'case 1 of 1'}`, mine && d.goal ? 'Objective: ' + d.goal : '', ops);
-    cs.forEach((c, j) => { const p = mode === 'C' ? panel(c, s, mine, room, 'C', 0) : pickUp(c, s, mine, room, one, fit.free); if (mode === 'C') flow(p.top, PX(j), ops); else { half(p.top, PX(j), halves[0], ops); half(p.bot, PX(j), halves[1], ops, 1); } });
+    const cs = d.cases.slice(i, i + per), ops = []; let qr = WEB && mode !== 'C' && (Q || cs.length < 3); sizes.push(s);
+    topline(`${d.date ? d.date + ' · ' : ''}${d.crew}${d.crew ? ' · ' : ''}${n > 1 ? cs.length > 1 ? `cases ${cs[0].n}–${cs[cs.length - 1].n} of ${n}` : `case ${cs[0].n} of ${n}` : 'case 1 of 1'}`, mine && d.goal ? 'Objective: ' + d.goal : '', ops);
+    cs.forEach((c, j) => { const cutq = qr && j === 2 ? QB : 0, p = mode === 'C' ? panel(c, s, mine, room, 'C', 0) : pickUp0(c, s, mine, room, one, fit.free + cutq); if (mode === 'C') flow(p.top, PX(j), ops); else { half(p.top, PX(j), halves[0], ops); half(p.bot, PX(j), [halves[1][0], halves[1][1] - cutq], ops, 1); } });
     // free panels: the day map, then a trimmed drug reference if it fits (saves the second page), then ruled notes
     let slots = []; for (let j = cs.length; j < 3; j++) for (const [a, b] of halves) slots.push([PX(j), a, b]);
     if (slots.length) {
@@ -134,28 +144,52 @@ function daySheet(d, { mine, room }) {
       let mh = map.reduce((a, q) => a + q.h, 0), ends, fz = 0;
       const tryRef = sl => { if (!fr.length) return 0; let q = 9; while (q >= 7.5 && !place(refBlocks(fr, q, PW), sl, q * .7).ok) q -= .1; return q >= 7.5 ? q : 0; };
       const cut = sl => { if (!map.length || mh > HALF * 2) return sl; let left = mh + 6; return sl.map(([x, a, b], k) => { if (k > 1 || left <= 0) return [x, a, b]; const u = Math.min(left, b - a); left -= u; return [x, a + u, b]; }); };
+      { const sh = slots.map((q, k) => k === slots.length - 1 ? [q[0], q[1], q[2] - QB] : q); if (qr && (!tryRef(slots) || tryRef(sh))) slots = sh; else qr = false; }
       const useMap = map.length && mh <= HALF && !(fr.length && !tryRef(cut(slots)) && tryRef(slots));
       if (useMap) { let y = Y0; const x = slots[0][0]; for (const q of map) { ops.push(...q.d(x, y)); y += q.h; } slots = cut(slots); }
       ends = slots.map(q => q[1]); fz = tryRef(slots); if (fz) { ends = place(refBlocks(fr, fz, PW), slots, fz * .7, ops).ends; front = true; }
       slots.forEach(([x, a, b], k) => { const used = ends[k] > a, start = a === Y0; let y = ends[k]; if (b - y < 34) return; if (!used && (start || (useMap && k === 0) || (useMap && k === 1 && slots[0][2] - slots[0][1] < 34))) { ops.push(R(x, y + (start ? 0 : 4), PW, 12, GREY), T(x + 3, y + (start ? 0 : 4) + 9, 'NOTES', 8, 'CB')); y += start ? 12 : 16; } for (y += 18; y <= b - .5; y += 18) ops.push(L(x, y, x + PW, y, '#bbbbbb', .4)); });
     }
+    if (qr) ops.push(...webStrip(PX(2) + PW, H - M)); ops.push(foot('Preparation aid for clinician use. Verify every dose. Not an order or part of the medical record.', qr));
     folds(ops); pages.push({ w: W, h: H, ops });
   }
   if (mine && !front && (d.ref.length || d.peds.length)) { const r = refPage(d, d.peds); pages.push(r); sizes.ref = r.size; }
   return { pages, sizes, front, fit };
 }
+/* A reference line may hold "dose | mechanism @ onset · duration" (printed at the right) or, with two or more bars, a table row */
+const MECH = '#4a4a4f';
+function refParse(l) { const c = l.trim().split(/\s*\|\s*/), tab = c.length > 2, [m = '', k = ''] = tab ? [] : (c[1] || '').split(/\s*@\s*/); return { sub: /^ /.test(l), c, tab, a: c[0], m: m.trim(), k: k.trim() }; }
+function refBody(ls, fs, w) {
+  const out = [], P = ls.map(refParse), ms = fs * .88, wd = t => tw(clean(t), 'C', ms), ind = fs * 1.2, two = w >= 225 ? Math.max(0, ...P.map(p => p.k ? wd(p.k) : 0)) : 0, put = (row, t, x = w, z = ms) => row.t.push([x, t, z, 'C', 'r', MECH]);
+  const left = row => { const x = row.t[0]; return x && x[4] === 'l' ? x[0] + tw(clean(x[1]), 'C', fs) : 0; };
+  P.forEach((p, i) => {
+    if (p.tab) { const c = p.c, w0 = w * .29, cw = (w - w0) / (c.length - 1), hd = !/\d/.test(c.slice(1).join('')), f = hd ? 'CB' : 'C'; let q = hd ? fs * .84 : fs; while (q > 3 && (c.slice(1).some(t => tw(clean(t), f, q) > cw - 2) || tw(clean(c[0]), f, q) > w0 - 1)) q -= .1; out.push({ rule: hd, t: [[0, hd && /^partition$/i.test(c[0]) ? '' : c[0], q, f, 'l'], ...c.slice(1).map((t, n) => [w0 + cw * (n + .5), t, q, f, 'c'])] }); return; }
+    const one = wrap(p.a, w - (p.sub ? ind : 0), 'C', fs), rows = (one.length > 1 ? wrap(p.a, w - ind, 'C', fs) : one).map((q, n) => ({ t: [[p.sub || n ? ind : 0, q, fs, 'C', 'l']] }));
+    out.push(...rows); if (!p.m && !p.k) return;
+    const last = rows[rows.length - 1], room = w - left(last) - 5;
+    // wide sheet: mechanism and times in two columns
+    if (two) { const x = w - two - 9; if (p.k && wd(p.k) <= room) put(last, p.k); else if (p.k) { const r = { t: [] }; put(r, p.k); out.push(r); } if (p.m && left(last) + 5 + wd(p.m) <= x) put(last, p.m, x); else if (p.m) { const r = { t: [] }; put(r, p.m, x); out.push(r); } return; }
+    // narrow sheet: together if they fit, otherwise the times go beside the indented line below, or on their own line
+    const all = [p.m, p.k].filter(Boolean).join('  ·  '); if (wd(all) <= room) return put(last, all);
+    let rest = [p.m, p.k].filter(Boolean); const z = [ms, fs * .82, fs * .77].find(q => tw(clean(rest[0]), 'C', q) <= room); if (z) { put(last, rest.shift(), w, z); }
+    if (rest.length) last.over = rest;
+  });
+  // place what is left over
+  const fin = []; out.forEach((row, i) => { fin.push(row); const over = row.over; if (!over) return; delete row.over; const n = out[i + 1], t = over.join('  ·  '); if (n && n.t.length === 1 && n.t[0][0] > 0 && n.t[0][4] === 'l' && !n.over && left(n) + 5 + wd(t) <= w) put(n, t); else { const r = { t: [] }; put(r, t); fin.push(r); } });
+  return fin;
+}
 function refBlocks(ref, fs, pw, band) {
   return ref.map(([t, ls]) => {
-    const hl = wrap(t, pw - 6, 'CB', fs * .95), hh = hl.length * fs * 1.15 + 3, body = ls.flatMap(l => { const sub = /^ /.test(l); const one = wrap(l.trim(), pw - 5 - (sub ? fs * 1.2 : 0), 'C', fs); return (one.length > 1 ? wrap(l.trim(), pw - 5 - fs * 1.2, 'C', fs) : one).map((q, i) => ({ q, x: sub || i ? fs * 1.2 : 0 })); });
-    return { h: hh + body.length * (fs * 1.22) + 2, d: (x, y) => [R(x, y, pw, hh, band ? BAND : DARK), ...hl.map((q, i) => T(x + 3, y + fs * (1 + 1.15 * i), q, fs * .95, 'CB', band ? INK : '#ffffff')), ...body.map((b, i) => T(x + 3 + b.x, y + hh + fs * (1.02 + 1.22 * i), b.q, fs))] };
+    const hl = wrap(t, pw - 6, 'CB', fs * .95), hh = hl.length * fs * 1.15 + 3, body = refBody(ls, fs, pw - 5);
+    return { h: hh + body.length * (fs * 1.22) + 2, d: (x, y) => [R(x, y, pw, hh, band ? BAND : DARK), ...hl.map((q, i) => T(x + 3, y + fs * (1 + 1.15 * i), q, fs * .95, 'CB', band ? INK : '#ffffff')), ...body.flatMap((b, i) => { const by = y + hh + fs * (1.02 + 1.22 * i); return [...b.t.map(([dx, q, z, k, al, col]) => T(x + 3 + dx, by, q, z, k, col || '#000000', al)), ...(b.rule ? [L(x + 3, by + fs * .24, x + pw - 2, by + fs * .24, '#8a8a90', .4)] : [])]; })] };
   });
 }
 function place(bs, slots, gapH, ops) { let i = 0; const ends = slots.map(s => s[1]); slots.forEach(([x, a, b], k) => { let y = a; while (i < bs.length && y + bs[i].h <= b + .01) { if (ops) ops.push(...bs[i].d(x, y)); y += bs[i].h + gapH; i++; } ends[k] = y; }); return { ok: i >= bs.length, ends }; }
 const refWith = (d, peds) => [...peds, ...d.ref];
 function refPage(d, peds) {
   const pw = PW, slots = [0, 1, 2].flatMap(i => halves.map(([a, b]) => [M + i * (pw + G), a, b])), ref = refWith(d, peds); let fs = 9; while (fs > 3 && !place(refBlocks(ref, fs, pw), slots, fs * .7).ok) fs -= .1;
-  const ops = []; topline(d.ref.length ? 'QUICK REFERENCE · ADULT' + (peds.length ? ' + PEDIATRIC' : '') : 'PEDIATRIC EMERGENCY DOSES', 'Typical ranges · verify doses and confirm concentrations before administration', ops);
-  place(refBlocks(ref, fs, pw), slots, fs * .7, ops); folds(ops); return { w: W, h: H, ops, size: fs };
+  const ops = []; topline(d.ref.length ? 'QUICK REFERENCE · ADULT' + (peds.length ? ' + PEDIATRIC' : '') : 'PEDIATRIC EMERGENCY DOSES', (d.ref.some(([, l]) => l.some(q => / @ /.test(q))) ? 'Right: mechanism · onset · duration.  ' : '') + 'Typical adult values; verify doses and concentrations', ops);
+  const sq = slots.map((q, k) => k === 5 ? [q[0], q[1], q[2] - QB] : q); let qr = false; if (WEB) for (let z = fs; z > fs - .45 && !qr; z -= .05) if (place(refBlocks(ref, z, pw), sq, z * .7).ok) { fs = z; qr = true; } place(refBlocks(ref, fs, pw), slots, fs * .7, ops); if (qr) ops.push(...webStrip(PX(2) + PW, H - M)); else if (WEB) ops.push(T(W / 2, 604, SITE, 5.4, 'C', '#555555', 'c')); folds(ops); return { w: W, h: H, ops, size: fs };
 }
 
 /* ---------- Case Plan sheet: portrait, one page per case ---------- */
@@ -172,7 +206,7 @@ function casePage(c, d, z, showRoom) {
   const ops = []; let ok = true, air = 99; const itemL = (it, w, z) => c.tick ? it : itemLines(it, w, z), put = (q, x, y, z) => Array.isArray(q) ? tdraw(q, x, y, z) : [T(x, y, q, z)];
   const sides = { L: [], R: [], B: [] }; c.boxes.forEach(b => b.side && sides[b.side]?.push(b));
   const comL = itemLines(c.big, RX1 - LX0, z), comH = HB + Math.max(19, comL.length * ld(z) + 4), COM = [106, 106 + comH], TP = (c.noBig ? 102 : COM[1]) + 15;
-  const bot = []; let yb = 786.5;
+  const bot = []; let yb = 786.5 - (d.strip || 0); if (d.strip === QB) ops.push(...webStrip(RX1, 786.5)); else if (d.strip) ops.push(T(306, 785.5, SITE, 5.8, 'C', '#555555', 'c'));
   for (const b of [...sides.B].reverse()) { const half = Math.ceil(b.l.length / 2), w = (RX1 - LX0) / 2, a = itemL(b.l.slice(0, half), w, z), e = itemL(b.l.slice(half), w, z), h = HB + Math.max(41, Math.max(a.length, e.length) * ld(z) + 5); bot.push([b, yb - h, yb, a, e]); yb -= h + GP; }
   const rz = 6.3, rl = 7, rcol = i => { const x0 = i ? (LX0 + RX1) / 2 + 4 : LX0 + 4, x1 = i ? RX1 - 4 : (LX0 + RX1) / 2 - 4, half = Math.ceil(d.room.length / 2); return [x0, x1, i ? d.room.slice(half) : d.room.slice(0, half)]; };
   if (showRoom && d.room.length) {
@@ -202,12 +236,13 @@ function casePage(c, d, z, showRoom) {
 function caseRef(d, peds) {
   const m = 22, g = 8, w = (612 - 2 * m - 2 * g) / 3, ref = refWith(d, peds), slots = low => [0, 1, 2].map(i => [m + i * (w + g), m + 20, low]); let fs = 9, r; const low = 792 - m - 60;
   while (fs > 3 && !(r = place(refBlocks(ref, fs, w, 1), slots(low), 7)).ok) fs -= .1;
-  const ops = [T(m, m + 10, d.ref.length ? 'QUICK REFERENCE · ADULT' : 'PEDIATRIC EMERGENCY DOSES', 13, 'CB', INK), T(612 - m, m + 8, 'Typical ranges · verify doses and confirm concentrations before administration', 7, 'C', MID, 'r')], y = Math.max(...r.ends) + 4;
-  place(refBlocks(ref, fs, w, 1), slots(low), 7, ops); ops.push(R(m, y, 612 - 2 * m, 12, BAND), R(m, y, 612 - 2 * m, 792 - m - y, null, MID, .6), T(m + 3, y + 9, 'NOTES · ATTENDING PREFERENCES', 7.5, 'CB', INK));
+  const ops = [T(m, m + 10, d.ref.length ? 'QUICK REFERENCE · ADULT' : 'PEDIATRIC EMERGENCY DOSES', 13, 'CB', INK), T(612 - m, m + 8, (d.ref.some(([, l]) => l.some(q => / @ /.test(q))) ? 'Right: mechanism · onset · duration.  ' : '') + 'Typical adult values; verify doses and concentrations', 7, 'C', MID, 'r')], y = Math.max(...r.ends) + 4;
+  place(refBlocks(ref, fs, w, 1), slots(low), 7, ops); const nw = 612 - 2 * m - (WEB ? QRW + 7 : 0); if (WEB) ops.push(...qrOps(612 - m - QRW, 792 - m - QRW), T(612 - m, 792 - m + 9, 'My Anesthesia Plan Builder  ·  ' + SITE, 6, 'C', INK, 'r')); ops.push(R(m, y, nw, 12, BAND), R(m, y, nw, 792 - m - y, null, MID, .6), T(m + 3, y + 9, 'NOTES · ATTENDING PREFERENCES', 7.5, 'CB', INK));
   return { w: 612, h: 792, ops, size: fs };
 }
 function caseSheets(d, { mine }) {
-  let z = 8.8; while (z > 3 && !d.cases.every(c => casePage(c, d, z, mine).ok)) z -= .05;
+  const size = st => { let z = 8.8; while (z > 3 && !d.cases.every(c => casePage(c, { ...d, strip: st }, z, mine).ok)) z -= .05; return z; }; let z = size(0), st = 0;
+  if (WEB) { const a = size(QB), b = size(8); if (a >= 8.2 || a >= b - .15) { z = a; st = QB; } else { z = b; st = 8; } } d = { ...d, strip: st };
   const pages = [], sizes = d.cases.map(() => z);
   d.cases.forEach(c => { pages.push(casePage(c, d, z, mine).page); const rf = c.ref || d.ref; if (mine && (rf.length || c.peds.length)) pages.push(caseRef({ ref: rf }, c.peds)); });
   return { pages, sizes };
@@ -251,14 +286,15 @@ function blankDay(q, { boxes, ref = [], cases = 3 }) {
   const a1 = try1(A(1), halves[0]), a0 = try1(A(0), halves[0]), b1 = try1(B(1), halves[1]), b0 = try1(B(0), halves[1]), score = (a, b) => Math.min(a.o.min, b.o.min) * 10 + (boxes ? a.o.cap + b.o.cap : a.nl + b.nl), up = score(a1, b1) >= score(a0, b0) ? 1 : 0, ta = up ? a1 : a0, tb = up ? b1 : b0;
   const ops = [], w4 = (W - 2 * M) / Math.max(1, q.day.length + 1);
   ['Date', ...q.day].forEach((t, i) => ops.push(...lab(M + w4 * i, M + 7, t, M + w4 * (i + 1) - 8, 7.4)));
-  ops.push(T(W / 2, 600.6, 'Preparation aid for clinician use. Verify every dose. Not an order or part of the medical record. No patient names or identifiers.', 4.7, 'C', '#555555', 'c'));
-  for (let j = 0; j < 3; j++) { if (j < cases) { const tj = [...top(j), ...(up ? T1 : []).map(s => list(s, ta.nl))]; blankHalf(tj, PX(j), ...halves[0], ta.o).draw(ops); blankHalf(B(up)(tb.nl), PX(j), ...halves[1], tb.o).draw(ops); } else for (const [a, b] of halves) { ops.push(R(PX(j), a, PW, 12, GREY), T(PX(j) + 3, a + 9, 'NOTES', 8, 'CB')); for (let y = a + 30; y <= b - .5; y += 18) ops.push(L(PX(j), y, PX(j) + PW, y, '#bbbbbb', .4)); } }
+  const cutq = WEB ? QB : 0, low = [halves[1][0], halves[1][1] - cutq], tc = cutq ? try1(B(up), low) : tb; if (cutq) ops.push(...webStrip(PX(2) + PW, H - M));
+  ops.push(foot('Preparation aid for clinician use. Verify every dose. Not an order or part of the medical record. No patient names or identifiers.', 1));
+  for (let j = 0; j < 3; j++) { if (j < cases) { const tj = [...top(j), ...(up ? T1 : []).map(s => list(s, ta.nl))]; blankHalf(tj, PX(j), ...halves[0], ta.o).draw(ops); { const t = j === 2 ? tc : tb; blankHalf(B(up)(t.nl), PX(j), ...(j === 2 ? low : halves[1]), t.o).draw(ops); } } else for (const [a, b0] of halves) { const b = j === 2 && b0 === halves[1][1] ? b0 - cutq : b0; ops.push(R(PX(j), a, PW, 12, GREY), T(PX(j) + 3, a + 9, 'NOTES', 8, 'CB')); for (let y = a + 30; y <= b - .5; y += 18) ops.push(L(PX(j), y, PX(j) + PW, y, '#bbbbbb', .4)); } }
   folds(ops); const pages = [{ w: W, h: H, ops }], sizes = [Math.min(ta.o.z, tb.o.z)]; sizes.min = Math.min(ta.o.min, tb.o.min); sizes.up = up; if (ref.length) pages.push(refPage({ ref }, [])); return { pages, sizes };
 }
 /* Blank Case Plan: the same page, boxes left open */
 function blankCase(d, { boxes, ref = [] }) {
   const c0 = d.cases[0]; let z = 8.4, r = null; const w = b => b.side === 'B' ? 280 : 262;
-  for (const cap of boxes ? [9, 7, 6, 5, 4, 3, 2, 1] : [99]) { const c = { ...c0, n: '', big: [], tick: boxes, boxes: c0.boxes.map(b => ({ ...b, l: boxes ? ticks(b.l, w(b), 7.4, cap) : b.l })) }; for (z = boxes ? 7.4 : 8.4; z >= (boxes ? 7.4 : 6.6); z -= .1) { r = casePage(c, { ...d, date: '', cases: { length: '' } }, z, true); if (r.ok) break; } if (r.ok && (!boxes || cap === 1 || r.air > 10.5)) break; }
+  for (const cap of boxes ? [9, 7, 6, 5, 4, 3, 2, 1] : [99]) { const c = { ...c0, n: '', big: [], tick: boxes, boxes: c0.boxes.map(b => ({ ...b, l: boxes ? ticks(b.l, w(b), 7.4, cap) : b.l })) }; for (z = boxes ? 7.4 : 8.4; z >= (boxes ? 7.4 : 6.6); z -= .1) { r = casePage(c, { ...d, strip: WEB ? QB : 0, date: '', cases: { length: '' } }, z, true); if (r.ok) break; } if (r.ok && (!boxes || cap === 1 || r.air > 10.5)) break; }
   const pages = [r.page]; if (ref.length) pages.push(caseRef({ ref }, [])); return { pages, sizes: [z] };
 }
 
@@ -286,5 +322,5 @@ function canvas(p, k = 3) {
   for (const q of p.ops) { if (q.k === 'r') { if (q.fill) { g.fillStyle = q.fill; g.fillRect(q.x, q.y, q.w, q.h); } if (q.stroke) { g.strokeStyle = q.stroke; g.lineWidth = q.lw; g.strokeRect(q.x, q.y, q.w, q.h); } } else if (q.k === 'l') { g.strokeStyle = q.c; g.lineWidth = q.lw; g.setLineDash(q.dash || []); g.beginPath(); g.moveTo(q.x1, q.y1); g.lineTo(q.x2, q.y2); g.stroke(); g.setLineDash([]); } else { g.fillStyle = q.c; g.font = q.z + 'px ' + (q.f === 'C' ? 'SheetC' : 'SheetCB'); g.textAlign = { l: 'left', c: 'center', r: 'right' }[q.a]; g.fillText(q.s, q.x, q.y); } }
   return cv;
 }
-window.SHEETS = { blankDay, blankCase, daySheet, caseSheets, svg, pdf, canvas };
+window.SHEETS = { setWeb: v => { WEB = v !== false; }, SITE, blankDay, blankCase, daySheet, caseSheets, svg, pdf, canvas };
 }
