@@ -13,10 +13,11 @@ const chip = str => {
   if (dose) { const m = dose.match(/^([\d.,]+) (\w+)\/kg r([\d.]+)( aw| iw)?$/); c.dose = { m: m[1].split(',').map(Number), u: m[2], r: +m[3], aw: m[4] === ' aw', ...(m[4] === ' iw' ? { iw: 1 } : {}) }; }
   return c;
 };
+window.CHIP = chip;
 const B = (id, g, label, title, hint, chips, x = {}) => ({ id, g, label, title, hint, chips: chips.map(chip), ...x });
 
 window.SHARED_DEFAULT = {
-  id: 'shared', name: 'VPMIAME day sheet', v: 6,
+  id: 'shared', name: 'VPMIAME day sheet', v: 8,
   heads: { big: 'SUMMARY', patient: 'PRE-OP ASSESSMENT', plan: 'ANESTHETIC PLAN · VPMIAME' },
   day: [['room', 'OR'], ['staff', 'Attending'], ['senior', 'Senior'], ['intern', 'Resident']].map(([id, l]) => ({ id, l })),
   fields: [['start', 'Start'], ['age', 'Age'], ['sex', 'Sex'], ['wt', 'Weight'], ['wtn', 'Weight date'], ['ht', 'Height'], ['pos', 'Position'], ['surg', 'Surgeon'],
@@ -30,7 +31,7 @@ window.SHARED_DEFAULT = {
       'Limited neck ROM | extension; rotation; symptoms with extension', 'small-mouth-opening@@Limited mouth opening', 'Loose teeth | upper; lower', 'Dentures | upper; lower', 'beard@@Facial hair', 'Prior neck surgery or radiation', 'Neck mass or stridor', 'no-prior-anesthesia-record-found@@No prior anesthesia record', '+big-tonsils@@Tonsillar hypertrophy | 2+; 3+; 4+', '+teeth-grinding@@Bruxism', '+voice-or-vocal-cord-problem@@Dysphonia / vocal cord pathology']),
     B('cardiac', 'patient', 'Cardiac', 'CARDIAC', 'CAD · HF · valves · arrhythmia · HTN · device · EKG/echo · METs', [
       'HTN | controlled; on ACEi/ARB; on CCB; on beta blocker; on diuretic; non-adherent', 'HLD | on statin', 'CAD | medically managed; stent; prior CABG; prior MI', 'Heart failure | reduced EF; preserved EF', 'Aortic stenosis | mild; moderate; severe', 'Other valve disease | MR; MS; AR; TR', 'AFib | rate controlled; on DOAC; on warfarin; prior ablation',
-      'pvcs-or-other-arrhythmia@@PVCs / other arrhythmia | symptomatic; prior ablation', 'Pacemaker / ICD | pacemaker; ICD; pacer dependent; interrogated within 6–12 months', 'Pulmonary HTN', 'pfo-or-shunt@@PFO / intracardiac shunt', 'Denies angina', '>4 METs', '<4 METs', 'EKG | normal sinus; sinus brady; conduction delay; PVCs', 'Echo | normal EF; no significant valve disease; result: ____', 'autonomic-disorder@@Autonomic dysfunction | POTS; on clonidine', 'raynaud@@Raynaud phenomenon', 'Palpitations', '+chest-pain-work-up@@Chest pain, prior work-up | stress test normal; cath normal; EKG + troponin normal', '+Murmur | functional; no echo on file', '+high-bp-reading-no-diagnosis@@Elevated BP without HTN diagnosis', '+chemo-that-can-weaken-the-heart@@Cardiotoxic chemotherapy | doxorubicin; echo normal since', '+syncope-or-dizziness@@Syncope / presyncope']),
+      'pvcs-or-other-arrhythmia@@PVCs / other arrhythmia | symptomatic; prior ablation', 'Pacemaker / ICD | pacemaker; ICD; pacer dependent; interrogated within 6–12 months', 'Pulmonary HTN', 'pfo-or-shunt@@PFO / intracardiac shunt', 'Denies angina', '>4 METs | moderate, 4–10; excellent, over 10', '<4 METs', 'mets-unknown@@METs not documented', 'EKG | normal sinus; sinus brady; conduction delay; PVCs', 'Echo | normal EF; no significant valve disease; result: ____', 'autonomic-disorder@@Autonomic dysfunction | POTS; on clonidine', 'raynaud@@Raynaud phenomenon', 'Palpitations', '+chest-pain-work-up@@Chest pain, prior work-up | stress test normal; cath normal; EKG + troponin normal', '+Murmur | functional; no echo on file', '+high-bp-reading-no-diagnosis@@Elevated BP without HTN diagnosis', '+chemo-that-can-weaken-the-heart@@Cardiotoxic chemotherapy | doxorubicin; echo normal since', '+syncope-or-dizziness@@Syncope / presyncope']),
     B('pulm', 'patient', 'Pulm', 'PULM', 'OSA/STOP-BANG · asthma/COPD · home O2 · smoking', [
       'OSA | mild; moderate; severe; on CPAP; not using CPAP; CPAP use not documented; severity not documented', 'snores-no-sleep-study@@Snoring, no sleep study', 'Asthma | well controlled; poorly controlled; exercise-induced; albuterol only; daily ICS/LABA; prior intubation; severity not documented', 'COPD | daily inhalers; home O2', 'Recent URI | <2 weeks; 2–6 weeks; persistent cough', 'Smoker | current; former', 'vapes-nicotine@@Vaping (nicotine)', 'Home O2', 'Restrictive lung disease', 'No OSA, asthma or COPD', '+Never smoker', '+short-of-breath@@Dyspnea | exertional; when supine; ≥2-pillow orthopnea', '+Allergic rhinitis', '+born-early@@Prematurity']),
     B('gi', 'patient', 'GI', 'GI / ASPIRATION', 'GERD · GLP-1 (last dose) · full stomach', [
@@ -49,7 +50,7 @@ window.SHARED_DEFAULT = {
     B('v', 'plan', 'V', 'V · VASCULAR ACCESS', 'number and side of PIVs · A-line · T&S / T&C', ['1 PIV', '2 PIV | before tucking arms', 'Large-bore PIV | x2', 'A-line | before induction; after induction', 'Central line', 'T&S', 'T&C | 2 units', '+iv-after-mask-induction@@PIV after mask induction', '+keep-iv-cuff-off-one-arm@@Limb precautions (no IV / NIBP) | R; L', '+no-air-in-the-iv-lines@@De-air IV lines', '+Cell saver', '+strict-clean-technique@@Strict aseptic technique']),
     B('p', 'plan', 'P', 'P · PREMED + POSITION', 'midazolam · antibiotic · scheduled block · position', [
       '± midazolam | 1 mg; 1–2 mg; 2 mg', 'antibiotic-per-surgery@@Antibiotic per surgeon', 'Cefazolin | 2 g; 3 g', 'Vancomycin | start early, infuse over ≥60 min', 'Albuterol | 2–4 puffs', 'glucose-on-arrival@@POC glucose on arrival', 'Aprepitant | 40 mg PO', 'Scopolamine patch', 'Stress-dose steroid', 'platelet-count-before-start@@Confirm platelet count pre-op', 'k-before-start@@Confirm K pre-op', 'no-tegaderm@@Avoid Tegaderm', 'scheduled-block@@Regional block', '+SCDs on before induction', '+prone-eyes-face-free-belly-free-arms-pad@@Prone: eyes / face and abdomen free, arms padded', '+Arms tucked, padded', '+Arms out, under 90°', '+Shoulder roll', '+parent-present@@Parental presence', '+Midazolam PO (child) | 0.25 mg/kg; 0.5 mg/kg; max 20 mg', '+Metronidazole | 500 mg', '+Heparin SQ, per surgeon | 5,000 units', '+Tranexamic acid, per surgeon', '+neuro-exam-before-the-block@@Document neuro exam before block'], { sep: ' ' }),
-    B('m', 'plan', 'M', 'M · MONITORS', 'beyond standard ASA monitors', ['Twitch monitor', '5-lead', 'A-line', 'BIS', 'Hourly glucose', 'Nerve monitoring | NIM; MEP/SSEP', 'defib-pads-on@@Defibrillator pads on', 'Defibrillator in room', 'cuff-pulse-ox-on-non-operative-arm@@NIBP + SpO2 on non-operative arm', 'twitch-on-the-hand-not-the-face@@TOF at ulnar nerve (face in field)', 'pulse-ox-on-ear-or-toe-if-fingers-are-co@@SpO2 on ear or toe if poor perfusion', 'Foley', '+temp-probe@@Temperature probe']),
+    B('m', 'plan', 'M', 'M · MONITORS', 'beyond standard ASA monitors', ['Twitch monitor', '5-lead', 'A-line', 'BIS', 'Hourly glucose', 'Nerve monitoring | NIM; MEP/SSEP', 'TEE', 'defib-pads-on@@Defibrillator pads on', 'Defibrillator in room', 'cuff-pulse-ox-on-non-operative-arm@@NIBP + SpO2 on non-operative arm', 'twitch-on-the-hand-not-the-face@@TOF at ulnar nerve (face in field)', 'pulse-ox-on-ear-or-toe-if-fingers-are-co@@SpO2 on ear or toe if poor perfusion', 'Foley', '+temp-probe@@Temperature probe']),
     B('i', 'plan', 'I', 'I · INDUCTION', 'agents + doses · RSI?', [
       'RSI', 'ramp-head-up@@Ramped, head-up', 'Fentanyl # 0.5,1,1.5,2 mcg/kg r10', 'Lidocaine # 1,1.5 mg/kg r10', 'Propofol # 1,1.5,2,2.5 mg/kg r10', 'Etomidate # 0.2,0.3 mg/kg r2', 'Ketamine # 1,2 mg/kg r10', 'Rocuronium # 0.3,0.6,1,1.2 mg/kg r5 iw', 'Succinylcholine # 1,1.5 mg/kg r10 aw', 'Esmolol # 0.5 mg/kg r10', 'Mask induction', '+IV induction', '+Methadone, dose per attending'], { sep: ' ' }),
     B('a', 'plan', 'A', 'A · AIRWAY', 'ETT/LMA · size · DL/VL · backup · taping side', [
@@ -57,9 +58,9 @@ window.SHARED_DEFAULT = {
     B('m2', 'plan', 'M', 'M · MAINTENANCE', 'volatile/TIVA · opioid · paralytic · fluids', [
       'sevo@@Sevoflurane', 'Desflurane', 'TIVA | propofol 100–150 mcg/kg/min; remifentanil 0.05–0.2 mcg/kg/min', '± remifentanil', 'Propofol sedation | 25–75 mcg/kg/min', 'Dexmedetomidine', 'low-opioid@@Opioid-sparing', 'Spontaneous ventilation', 'Deepen before stimulation', 'Full paralysis', 'no-more-paralytic@@No additional paralytic', 'phenylephrine-for-low-bp@@Phenylephrine for hypotension', 'normal-co2@@Normocapnia', 'keep-warm-hydrated@@Normothermia, euvolemia', 'FiO2 ≤30% near cautery', '+Isoflurane', '+No N2O', '+paralytic-by-twitches@@Redose paralytic by twitches', '+propofol-20-mcg-kg-min-for-nausea@@Propofol 20 mcg/kg/min (antiemetic)', '+voice-test-with-the-surgeon@@Intra-op voice assessment']),
     B('e', 'plan', 'E', 'E · EMERGENCE / EXTUBATION', 'awake/deep · reversal · PONV prophylaxis', [
-      'Ondansetron | 4 mg', 'Dexamethasone | 4 mg; 8 mg', 'skip-dexamethasone-glucose@@Avoid dexamethasone (hyperglycemia)', 'Droperidol | 0.625 mg', 'Sugammadex by twitches | 2 mg/kg (≥2 twitches); 4 mg/kg (deep block); 16 mg/kg (immediate, after RSI dose)', 'Neostigmine + glycopyrrolate', 'lma-out-awake@@Awake LMA removal', 'awake-head-up@@Awake extubation, head-up', 'Smooth awake extubation', 'Deep extubation', 'throat-pack-out-suction-under-vision@@Remove throat pack, suction under direct vision', 'calm-wake-up-ptsd@@Low-stimulation emergence (PTSD)', 'stay-intubated@@Remain intubated', '+check-face-airway-swelling@@Assess facial / airway edema'], { sep: ' ' }),
+      'Ondansetron | 4 mg', 'Dexamethasone | 10 mg; 8 mg; 4 mg', 'skip-dexamethasone-glucose@@Avoid dexamethasone (hyperglycemia)', 'Droperidol | 0.625 mg', 'Dexmedetomidine # 0.25,0.5,1 mcg/kg r4', 'nitrous@@Nitrous oxide for washout | 50%; 60%; 70%', 'Sugammadex by twitches | 2 mg/kg (≥2 twitches); 4 mg/kg (deep block); 16 mg/kg (immediate, after RSI dose)', 'Neostigmine + glycopyrrolate', 'lma-out-awake@@Awake LMA removal', 'awake-head-up@@Awake extubation, head-up', 'Smooth awake extubation', 'Deep extubation', 'throat-pack-out-suction-under-vision@@Remove throat pack, suction under direct vision', 'calm-wake-up-ptsd@@Low-stimulation emergence (PTSD)', 'stay-intubated@@Remain intubated', '+check-face-airway-swelling@@Assess facial / airway edema'], { sep: ' ' }),
     B('post', 'plan', 'Post-op', 'POST-OP', 'pain plan · dispo (PACU / floor / ICU)', [
-      'Acetaminophen', 'Ketorolac per surgeon | 30 mg; 15 mg (65+, kidney, under 50 kg)', 'ketorolac-only-if-platelets-ok@@Ketorolac if platelets adequate', 'Vision + neuro check in PACU', 'Pain: surgeon-dependent', 'Neck + neuro checks', 'Methadone given', 'home-meds-for-pain@@Resume home analgesics', 'osa-monitoring-in-pacu@@Extended SpO2 monitoring (OSA)', 'glucose-in-pacu@@POC glucose in PACU', 'Home', 'Floor', 'Home vs floor', 'Floor vs ICU', 'ICU', '+No ketorolac | on anticoagulant; already on an NSAID; kidney disease', '+ibuprofen-if-surgeon-ok@@Ibuprofen per surgeon', '+No codeine or tramadol', '+small-dose-hydromorphone@@Low-dose hydromorphone', '+must-void-before-home@@Void before discharge']),
+      'Acetaminophen', 'Ketorolac per surgeon | 30 mg; 15 mg', 'ketorolac-only-if-platelets-ok@@Ketorolac if platelets adequate', 'Vision + neuro check in PACU', 'Pain: surgeon-dependent', 'Neck + neuro checks', 'Methadone given', 'home-meds-for-pain@@Resume home analgesics', 'osa-monitoring-in-pacu@@Extended SpO2 monitoring (OSA)', 'glucose-in-pacu@@POC glucose in PACU', 'Home', 'Floor', 'Home vs floor', 'Floor vs ICU', 'ICU', '+No ketorolac | on anticoagulant; already on an NSAID; kidney disease', '+ibuprofen-if-surgeon-ok@@Ibuprofen per surgeon', '+No codeine or tramadol', '+small-dose-hydromorphone@@Low-dose hydromorphone', '+must-void-before-home@@Void before discharge']),
 
     B('ifthen', 'end', 'Contingency plan', 'CONTINGENCY PLAN', 'issue → action', [
       'Laryngospasm => jaw thrust, CPAP, propofol, sux', 'Wheeze / bronchospasm => deepen, albuterol; severe → epi', 'low-bp@@Hypotension | vasopressin if refractory (ACEi/ARB) => phenylephrine', 'desats-on-induction@@Desaturation on induction => OPA, two-hand mask, then VL or LMA', 'hr-drops-with-stimulation@@Bradycardia with stimulation => stop stimulus, glycopyrrolate / atropine', 'Glucose >180 => insulin protocol', 'Glucose <70 => D50 25 mL, recheck 15 min',
@@ -71,8 +72,8 @@ window.SHARED_DEFAULT = {
       'gas-insufflation@@Pneumoperitoneum => vagal bradycardia, higher airway pressures', 'Trendelenburg => risk of right mainstem migration', 'Lithotomy => hypotension when legs are lowered', 'scope-is-short-but-very-stimulating@@Brief, highly stimulating procedure => adequate depth before instrumentation', '+mep-needs-muscle-twitches@@MEP monitoring => TIVA, single dose of paralytic, bite blocks', '+Prone => limited airway access, recheck ETT and lines after turning', '+Neck retraction => bradycardia, higher cuff pressure, airway edema', '+short-case@@Short duration => time the last paralytic dose', '+Robot docked => no table movement, limited patient access', '+Open thyroplasty => MAC for voice assessment: dexmedetomidine, EtCO2 cannula, avoid midazolam', '+injection-through-the-scope@@Endoscopic injection => GA, microlaryngeal tube, immobility', '+block-surgeon-local@@Block + surgeon infiltration => both count toward one maximum local anesthetic dose', '+exparel@@Liposomal bupivacaine (Exparel) => max 266 mg, give ≥20 min after lidocaine', '+age-65-or-older@@Age ≥65 => minimize midazolam, monitor for delirium', '+Shared airway + cautery => FiO2 ≤30%, suction under direct vision'], { sep: ': ', list: 1, side: 'R', head: 'ANESTHESIA CASE CONSIDERATIONS' }),
     B('recheck', 'end', 'Recheck at bedside', 'CONFIRM AT BEDSIDE ON DAY OF SURGERY', 'items to verify', [
       'wheeze-last-albuterol@@Wheezing, last albuterol use', 'Recent URI', 'reflux-nausea-or-early-fullness-today@@Current reflux, nausea, early satiety', 'Last insulin dose and time', 'Last GLP-1 dose', 'Last anticoagulant dose', 'cpap-at-home@@Home CPAP use', 'last-viagra-cialis@@Last PDE5 inhibitor (Viagra / Cialis)', 'Palpitations, dizziness, syncope', 'baseline-numbness-or-weakness@@Baseline motor / sensory exam', 'Neck ROM, mouth opening', 'ponv-with-past-procedures@@Prior PONV', 'Height + weight DOS', 'Prior anesthesia record', 'hCG per policy', 'clonidine-pill-patch-or-both-last-dose@@Clonidine taken?', 'lightheaded-on-standing-baseline-bp-hr@@Orthostatic symptoms, baseline BP / HR', 'nosebleeds-bruising-bleeding-with-past-s@@Bleeding history', 'witnessed-apnea-daytime-sleepiness@@OSA severity / symptoms', 'Last NSAID dose', 'notes-disagree-on@@Discrepancy in notes', '+Family anesthesia history', '+NPO time', '+Loose teeth', '+trouble-breathing-lying-flat@@Orthopnea / dyspnea when supine', '+what-happened-with-the-allergy@@Allergy: type of reaction', '+steroid-now-or-recent@@Current or recent steroid use', '+bp-meds-taken-this-morning@@BP medications taken today', '+Last seizure', '+last-drink@@Last alcohol intake', '+beta-blocker-still-taking@@Beta blocker: current use', '+aspirin-or-nsaid-ever-trigger-asthma@@Aspirin / NSAID-sensitive asthma', '+hgb-back@@Hgb result', '+know-where-the-mh-cart-is@@MH cart location', '+Chart 2nd look'], { mark: '☐', list: 1, side: 'L', sep: ': ', head: 'RECHECK AT BEDSIDE' }),
-    B('ask', 'end', 'Discuss at Team STEPPS / with attending', 'DISCUSS AND VERIFY WITH ATTENDING OR SENIOR RESIDENT', 'decisions to confirm before the case', [
-      'rsi-or-standard-induction@@RSI vs standard induction', 'LMA vs ETT', 'Antibiotic choice', 'will-the-surgeon-inject-local@@Local infiltration by surgeon?', 'paralysis-ok-with-the-surgeon@@Neuromuscular blockade acceptable?', 'a-line@@Arterial line?', 'expected-blood-loss-t-s@@Expected EBL, T&S', 'Repeat EKG or labs', 'home-vs-floor@@Disposition: home vs floor', 'schedule-surgeon-note-and-consent-match@@Procedure matches consent and surgeon note?', 'nasal-or-oral-tube@@Nasal vs oral intubation', 'eyes-or-forehead-in-the-field-tape-bis@@Eyes / forehead in surgical field (tape, BIS)?', 'platelets-go-or-no-go@@Platelet threshold to proceed', 'k-before-start@@K result before induction?', 'local-total-dose-epi@@Local anesthetic: total dose, epinephrine', 'asa-class-in-the-note-right@@ASA physical status', 'how-are-these-cases-usually-done-here@@Usual institutional practice for this case', '+Nerve monitoring (NIM, MEP / SSEP, levels)', '+tiva-or-gas@@TIVA vs volatile', '+mac-or-ga@@MAC vs GA', '+mask-or-iv-induction@@Mask vs IV induction', '+awake-or-deep-extubation@@Awake vs deep extubation', '+which-procedure-which-side@@Procedure and laterality', '+position-lithotomy-or-prone@@Position: lithotomy vs prone', '+TXA, cell saver', '+transfusion-trigger@@Transfusion threshold', '+Methadone dose', '+ketorolac-ok@@Ketorolac acceptable?', '+floor-or-icu@@Disposition: floor vs ICU', '+block-or-surgeon-local-only@@Regional block vs surgeon infiltration', '+restart-anticoagulant-when@@Anticoagulant restart time', '+drop-cuff-pressure-after-retractors@@Reduce cuff pressure after retractor placement?', '+anything-in-the-esophagus@@Esophageal devices (temp probe, OG)?'], { mark: '☐', list: 1, side: 'B', head: 'DISCUSS AT TEAM STEPPS / WITH ATTENDING' }),
+    B('ask', 'end', 'Discuss at Team STEPPS / with attending or senior resident', 'DISCUSS AND VERIFY WITH ATTENDING OR SENIOR RESIDENT', 'decisions to confirm before the case', [
+      'rsi-or-standard-induction@@RSI vs standard induction', 'LMA vs ETT', 'Antibiotic choice', 'will-the-surgeon-inject-local@@Local infiltration by surgeon?', 'paralysis-ok-with-the-surgeon@@Neuromuscular blockade acceptable?', 'a-line@@Arterial line?', 'expected-blood-loss-t-s@@Expected EBL, T&S', 'Repeat EKG or labs', 'home-vs-floor@@Disposition: home vs floor', 'schedule-surgeon-note-and-consent-match@@Procedure matches consent and surgeon note?', 'nasal-or-oral-tube@@Nasal vs oral intubation', 'eyes-or-forehead-in-the-field-tape-bis@@Eyes / forehead in surgical field (tape, BIS)?', 'platelets-go-or-no-go@@Platelet threshold to proceed', 'k-before-start@@K result before induction?', 'local-total-dose-epi@@Local anesthetic: total dose, epinephrine', 'asa-class-in-the-note-right@@ASA physical status', 'how-are-these-cases-usually-done-here@@Usual institutional practice for this case', '+Nerve monitoring (NIM, MEP / SSEP, levels)', '+tiva-or-gas@@TIVA vs volatile', '+mac-or-ga@@MAC vs GA', '+mask-or-iv-induction@@Mask vs IV induction', '+awake-or-deep-extubation@@Awake vs deep extubation', '+which-procedure-which-side@@Procedure and laterality', '+position-lithotomy-or-prone@@Position: lithotomy vs prone', '+TXA, cell saver', '+transfusion-trigger@@Transfusion threshold', '+Methadone dose', '+ketorolac-ok@@Ketorolac acceptable?', '+floor-or-icu@@Disposition: floor vs ICU', '+block-or-surgeon-local-only@@Regional block vs surgeon infiltration', '+restart-anticoagulant-when@@Anticoagulant restart time', '+drop-cuff-pressure-after-retractors@@Reduce cuff pressure after retractor placement?', '+anything-in-the-esophagus@@Esophageal devices (temp probe, OG)?'], { mark: '☐', list: 1, side: 'B', head: 'DISCUSS: TEAM STEPPS / ATTENDING / SENIOR RESIDENT' }),
     B('why', 'end', 'Rationale', 'RATIONALE', 'decision: reason', [
       'RSI => aspiration risk', 'LMA => short case, low aspiration risk', 'VL first => prior difficult view', 'TIVA => MH risk, severe prior PONV or MEP monitoring', 'Oral tube => platelets low or unknown', 'Awake extubation => OSA', 'low-opioid@@Opioid-sparing => OSA', 'no-paralytic@@No additional paralytic => nerve monitoring', '+No scopolamine => narrow-angle glaucoma', '+No N2O => shunt or closed air space', '+Methadone => prolonged analgesia, lower opioid requirement'], { sep: ': ', list: 1, side: 'R', day: 0, head: 'RATIONALE' }),
     B('goals', 'end', 'Learning objectives', 'LEARNING OBJECTIVES', '1 or 2 per case · personal copy only', [
@@ -84,9 +85,11 @@ window.SHARED_DEFAULT = {
     ['INDUCTION', ['Propofol 1.5–2.5 mg/kg | ↑ GABA-A @ 40 s · 5–10 min', '   elderly/frail 1–1.5', 'Etomidate 0.2–0.3 mg/kg | ↑ GABA-A @ <1 min · 3–5 min', 'Ketamine 1–2 mg/kg | NMDA antagonist @ 30 s · 5–10 min', 'Fentanyl 1–3 mcg/kg | μ agonist @ <1 min · 30–60 min', 'Lidocaine 1–1.5 mg/kg | Na channel blocker', 'Midazolam premed 1–2 mg | ↑ GABA-A @ <5 min · t½ 2 h']],
     ['NEUROMUSCULAR BLOCKERS', ['Succinylcholine 1–1.5 mg/kg | nicotinic agonist @ <1 min · 4–6 min', '   actual wt · laryngospasm 0.1–0.5 mg/kg', '   label 0.3–1.1 · IM 3–4 mg/kg, max 150 mg', 'Rocuronium 0.6 mg/kg | nicotinic blocker @ 1–2 min · 30 min', '   RSI 1–1.2 mg/kg* | @ 1 min · 67 min', 'Vecuronium 0.1 mg/kg | nicotinic blocker @ 3 min · 25–40 min', 'Cisatracurium 0.15–0.2 mg/kg | nicotinic blocker @ 2–3 min · 55 min', '*Obese: label uses actual wt, many use ideal']],
     ['REVERSAL', ['Sugammadex (actual wt) | encapsulates roc, vec @ 2–3 min · t½ 2 h', '   2 mg/kg ≥2 twitches', '   4 mg/kg deep (post-tetanic count 1–2)', '   16 mg/kg immediate (after RSI dose)', 'Neostigmine 0.03–0.07 mg/kg | blocks AChE @ peak 10 min · 1 h', '   max 5 mg · shallow block only (TOFr 0.4–0.9)', '   + glycopyrrolate 0.2 mg per mg | antimuscarinic', 'Goal: quantitative TOF ratio ≥0.9', 'Naloxone 40–100 mcg q2–3 min | μ antagonist @ 2 min · 30–90 min', '   label 100–200']],
-    ['PONV PROPHYLAXIS', ['Risk factors: female · nonsmoker ·', '   hx PONV/motion sickness · post-op opioids', 'Dexamethasone 4–8 mg after induction | steroid', 'Ondansetron 4 mg at end | 5-HT₃ antagonist @ t½ 4 h', 'Droperidol 0.625 mg at end | D₂ antagonist @ 3–10 min · 2–4 h', '   QT boxed warning', 'Scopolamine patch | antimuscarinic @ 2–4 h · 72 h', 'Aprepitant 40 mg PO | NK₁ antagonist @ t½ 9–13 h']],
+    ['PONV PROPHYLAXIS', ['Risk factors: female · nonsmoker ·', '   hx PONV/motion sickness · post-op opioids', 'Dexamethasone 4–10 mg after induction | steroid', 'Ondansetron 4 mg at end | 5-HT₃ antagonist @ t½ 4 h', 'Droperidol 0.625 mg at end | D₂ antagonist @ 3–10 min · 2–4 h', '   QT boxed warning', 'Scopolamine patch | antimuscarinic @ 2–4 h · 72 h', 'Aprepitant 40 mg PO | NK₁ antagonist @ t½ 9–13 h']],
     ['INFUSIONS · ANESTHETIC', ['Propofol TIVA 100–200 mcg/kg/min | ↑ GABA-A', '   sedation 25–75 mcg/kg/min (10 mg/mL)', 'Remifentanil GA 0.05–0.2 mcg/kg/min | μ agonist @ 1 min · 5–10 min', '   label range 0.05–2 · sedation 0.025–0.1', 'Dexmedetomidine 0.5–1 mcg/kg | α₂ agonist @ t½ 2 h', '   over 10 min, then 0.2–0.7 mcg/kg/h', '   (procedural up to 1)', 'Ketamine 0.1–0.3 mg/kg/h | NMDA antagonist', '   max 1', 'Lidocaine ≤1.5 mg/kg | Na channel blocker', '   over 10 min, then ≤1.5 mg/kg/h', '   ideal wt · max 24 h · not within 4 h of a block', 'Rocuronium 10–12 mcg/kg/min | nicotinic blocker', '   range 4–16', 'Cisatracurium 1–2 mcg/kg/min | nicotinic blocker', 'Fentanyl 0.5–2 mcg/kg/h | μ agonist']],
     ['INFUSIONS · VASOACTIVE', ['Phenylephrine 10–100 mcg/min | α₁ agonist', '   label start 10–35, max 200', 'Norepinephrine 2–20 mcg/min | α₁, α₂ > β₁ @ 1–2 min · 1–2 min', '   0.02–0.3 mcg/kg/min', 'Epinephrine 1–10 mcg/min | low dose β, high dose α', '   0.01–0.1 mcg/kg/min', 'Vasopressin 0.01–0.04 U/min | V₁ agonist @ peak 15 min · 20 min', 'Dobutamine 2–20 mcg/kg/min | β₁ > β₂ @ 1–2 min · t½ 2 min', 'Milrinone 0.375–0.75 mcg/kg/min | PDE3 inhibitor @ t½ 2.5 h (renal)', 'Nitroglycerin 5–200 mcg/min | NO donor, ↑ cGMP @ 2–5 min · 5–10 min', 'Nicardipine 5 mg/h | Ca channel blocker @ 5–10 min · 0.5–4 h', '   +2.5 q5–15 min, max 15', 'Clevidipine 1–2 mg/h | Ca channel blocker @ 2–4 min · 5–15 min', '   double q90 s · usual max 16', '   (limited data to 32)', 'Esmolol 500 mcg/kg load | β₁ blocker @ 1–2 min · 10–20 min', '   then 50–300 mcg/kg/min']],
+    ['PUSH DOSES · DURING THE CASE', ['Deepen: propofol 20–50 mg | ↑ GABA-A @ 40 s · 5–10 min', '   less if frail · peds 0.5–2 mg/kg', 'Fentanyl 25–50 mcg | μ agonist @ <1 min · 30–60 min', 'Hydromorphone 0.2–0.4 mg | μ agonist', 'Ketamine 0.1–0.3 mg/kg | NMDA antagonist', 'Lidocaine 1–1.5 mg/kg, cough | Na channel blocker', 'Rocuronium redose 0.1–0.2 mg/kg | @ 12–24 min', 'Dexamethasone 10 mg after induction | steroid', 'Ketorolac 15–30 mg, if surgeon agrees | COX inhibitor', '   15 mg if ≥65, renal disease or <50 kg', 'Meperidine 12.5–25 mg, shivering | μ, κ agonist', 'Smooth wake-up:', '   dexmedetomidine 0.25–1 mcg/kg | α₂ agonist @ t½ 2 h', '   over 10 min near the end · watch HR, BP', '   N2O 50–70% as volatile washes out,', '   then 100% O2']],
+    ['PUSH DOSES · EMERGENCY', ['Arrest: epi 1 mg q3–5 min · amiodarone 300 mg', 'Calcium chloride 0.5–1 g, slow | ↑ contractility', 'Succinylcholine 0.1–0.5 mg/kg, laryngospasm', 'Flumazenil 0.2 mg q1 min, max 1 mg | GABA-A antagonist', 'Diphenhydramine 25–50 mg | H₁ antagonist', 'D50 25 mL for glucose <70']],
     ['PUSH-DOSE PRESSORS', ['Phenylephrine 40–100 mcg q1–2 min | α₁ agonist @ 1 min · 10–20 min', '   100 mcg/mL', 'Ephedrine 5–10 mg (5 mg/mL) | α, β + NE release @ 1 min · 10–60 min', '   max 50 mg total', 'Epinephrine 10–20 mcg (10 mcg/mL) | α, β agonist @ 1 min · 5–10 min', 'Vasopressin 0.5–1 U (on ACEi/ARB) | V₁ agonist', 'Glycopyrrolate 0.2 mg | antimuscarinic @ 1 min · 2–3 h', 'Atropine 1 mg (repeat to 3 mg) | antimuscarinic @ 1 min · 30 min', 'Dilutions: confirm against Pyxis']],
     ['BP / RATE CONTROL', ['Esmolol 0.5 mg/kg (10–20 mg) | β₁ blocker @ 1–2 min · 10–20 min', 'Labetalol 5–10 mg | α₁, β₁, β₂ blocker @ 2–5 min · 3–6 h', 'Metoprolol 1–5 mg | β₁ blocker @ peak 20 min · 5–8 h', 'Hydralazine 5–10 mg | direct arterial dilator @ 10–20 min · 1–4 h']],
     ['LOCAL ANESTHETIC MAXIMUMS', ['Lidocaine 4.5 mg/kg · 7 with epi | Na channel blocker @ <2 min · 0.5–1 h', 'Bupivacaine 2–2.5 mg/kg plain | Na channel blocker @ 5 min · 2–4 h', 'Ropivacaine 3 mg/kg | Na channel blocker @ 2–10 min · 2–3 h', '   times are for infiltration; blocks last longer']],
@@ -103,29 +106,29 @@ window.SHARED_DEFAULT = {
 
 /* Usual plans: they tick options. ~ adds a quick pick. Weight-based doses stay your choice */
 window.STARTERS = {
-  ett: { name: 'GA, ETT', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], m: ['twitch-monitor'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['ett', 'dl-first-vl-backup'], m2: ['sevo'], e: ['ondansetron~4 mg', 'dexamethasone~8 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'home'] } },
-  face: { name: 'Facial / nasal surgery (GA, oral RAE)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], m: ['twitch-on-the-hand-not-the-face'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['oral-rae', 'dl-first-vl-backup'], m2: ['sevo'], e: ['ondansetron~4 mg', 'dexamethasone~8 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'home'], ifthen: ['hr-drops-with-stimulation'], ask: ['eyes-or-forehead-in-the-field-tape-bis', 'local-total-dose-epi'], consid: ['smooth-wake-up'] } },
-  oral: { name: 'Dental / maxillofacial (GA, nasal RAE)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], m: ['twitch-monitor'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['nasal-rae', 'decongest-lubricate-nose-magill-ready', 'vl-first'], m2: ['sevo', 'deepen-before-stimulation'], e: ['ondansetron~4 mg', 'dexamethasone~8 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'throat-pack-out-suction-under-vision', 'smooth-awake-extubation'], post: ['acetaminophen', 'home'], ifthen: ['laryngospasm', 'nosebleed-with-nasal-tube'], ask: ['nasal-or-oral-tube', 'local-total-dose-epi'], goals: ['nasal-tube-decongest-lubricate-magill'], consid: ['nasal-tube-gives-the-surgeon-the-whole-m', 'nosebleed-can-start-when-the-tube-comes-', 'swallowed-blood'] } },
-  cysto: { name: 'Cystoscopy / brief endoscopy (GA, LMA)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], i: ['fentanyl', 'lidocaine', 'propofol'], a: ['lma'], m2: ['sevo', 'spontaneous-ventilation', 'deepen-before-stimulation'], e: ['ondansetron~4 mg', 'dexamethasone~8 mg', 'lma-out-awake'], post: ['acetaminophen', 'home'], ifthen: ['laryngospasm'] } },
-  beach: { name: 'Shoulder, beach chair (GA, ETT)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'scheduled-block', 'antibiotic-per-surgery'], m: ['twitch-monitor', 'cuff-pulse-ox-on-non-operative-arm'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['ett', 'recheck-tube-after-positioning'], m2: ['sevo', 'phenylephrine-for-low-bp'], e: ['ondansetron~4 mg', 'dexamethasone~8 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'home'], ifthen: ['low-bp-sitting-up'], consid: ['beach-chair', 'interscalene-block'] } },
-  thyroid: { name: 'Thyroid / parathyroid, nerve monitoring (GA, NIM ETT)', c: { v: ['2-piv'], p: ['midazolam~1–2 mg'], m: ['twitch-monitor', 'nerve-monitoring~NIM'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['nim-tube', 'vl-first', 'recheck-tube-after-positioning'], m2: ['sevo', 'remifentanil', 'no-more-paralytic'], e: ['ondansetron~4 mg', 'dexamethasone~8 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'ketorolac-per-surgeon', 'home-vs-floor'], ifthen: ['neck-hematoma'], ask: ['paralysis-ok-with-the-surgeon'], why: ['no-paralytic'], consid: ['nerve-monitor', 'neck-extension'] } },
-  lap: { name: 'Laparoscopic (GA, ETT)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], m: ['twitch-monitor'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['ett', 'recheck-tube-after-positioning'], m2: ['sevo', 'full-paralysis'], e: ['ondansetron~4 mg', 'dexamethasone~8 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'ketorolac-per-surgeon', 'home'], ifthen: ['hr-drops-with-insufflation'], consid: ['trendelenburg'] } },
-  lapadm: { name: 'Laparoscopic, admitted (GA, ETT)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], m: ['twitch-monitor'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['ett', 'recheck-tube-after-positioning'], m2: ['sevo', 'full-paralysis'], e: ['ondansetron~4 mg', 'dexamethasone~8 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'floor'], ifthen: ['hr-drops-with-insufflation'] } },
-  adm: { name: 'Open surgery, admitted (GA, ETT)', c: { v: ['2-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], m: ['twitch-monitor'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['ett', 'dl-first-vl-backup'], m2: ['sevo', 'full-paralysis'], e: ['ondansetron~4 mg', 'dexamethasone~8 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'pain-surgeon-dependent', 'floor'] } },
-  lma: { name: 'GA, LMA', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], i: ['fentanyl', 'lidocaine', 'propofol'], a: ['lma'], m2: ['sevo', 'spontaneous-ventilation'], e: ['ondansetron~4 mg', 'dexamethasone~8 mg', 'lma-out-awake'], post: ['acetaminophen', 'home'], ifthen: ['laryngospasm'] } },
+  ett: { name: 'GA, ETT', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], m: ['twitch-monitor'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['ett', 'dl-first-vl-backup'], m2: ['sevo'], e: ['ondansetron~4 mg', 'dexamethasone~10 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'home'] } },
+  face: { name: 'Facial / nasal surgery (GA, oral RAE)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], m: ['twitch-on-the-hand-not-the-face'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['oral-rae', 'dl-first-vl-backup'], m2: ['sevo'], e: ['ondansetron~4 mg', 'dexamethasone~10 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'home'], ifthen: ['hr-drops-with-stimulation'], ask: ['eyes-or-forehead-in-the-field-tape-bis', 'local-total-dose-epi'], consid: ['smooth-wake-up'] } },
+  oral: { name: 'Dental / maxillofacial (GA, nasal RAE)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], m: ['twitch-monitor'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['nasal-rae', 'decongest-lubricate-nose-magill-ready', 'vl-first'], m2: ['sevo', 'deepen-before-stimulation'], e: ['ondansetron~4 mg', 'dexamethasone~10 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'throat-pack-out-suction-under-vision', 'smooth-awake-extubation'], post: ['acetaminophen', 'home'], ifthen: ['laryngospasm', 'nosebleed-with-nasal-tube'], ask: ['nasal-or-oral-tube', 'local-total-dose-epi'], goals: ['nasal-tube-decongest-lubricate-magill'], consid: ['nasal-tube-gives-the-surgeon-the-whole-m', 'nosebleed-can-start-when-the-tube-comes-', 'swallowed-blood'] } },
+  cysto: { name: 'Cystoscopy / brief endoscopy (GA, LMA)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], i: ['fentanyl', 'lidocaine', 'propofol'], a: ['lma'], m2: ['sevo', 'spontaneous-ventilation', 'deepen-before-stimulation'], e: ['ondansetron~4 mg', 'dexamethasone~10 mg', 'lma-out-awake'], post: ['acetaminophen', 'home'], ifthen: ['laryngospasm'] } },
+  beach: { name: 'Shoulder, beach chair (GA, ETT)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'scheduled-block', 'antibiotic-per-surgery'], m: ['twitch-monitor', 'cuff-pulse-ox-on-non-operative-arm'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['ett', 'recheck-tube-after-positioning'], m2: ['sevo', 'phenylephrine-for-low-bp'], e: ['ondansetron~4 mg', 'dexamethasone~10 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'home'], ifthen: ['low-bp-sitting-up'], consid: ['beach-chair', 'interscalene-block'] } },
+  thyroid: { name: 'Thyroid / parathyroid, nerve monitoring (GA, NIM ETT)', c: { v: ['2-piv'], p: ['midazolam~1–2 mg'], m: ['twitch-monitor', 'nerve-monitoring~NIM'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['nim-tube', 'vl-first', 'recheck-tube-after-positioning'], m2: ['sevo', 'remifentanil', 'no-more-paralytic'], e: ['ondansetron~4 mg', 'dexamethasone~10 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'ketorolac-per-surgeon', 'home-vs-floor'], ifthen: ['neck-hematoma'], ask: ['paralysis-ok-with-the-surgeon'], why: ['no-paralytic'], consid: ['nerve-monitor', 'neck-extension'] } },
+  lap: { name: 'Laparoscopic (GA, ETT)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], m: ['twitch-monitor'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['ett', 'recheck-tube-after-positioning'], m2: ['sevo', 'full-paralysis'], e: ['ondansetron~4 mg', 'dexamethasone~10 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'ketorolac-per-surgeon', 'home'], ifthen: ['hr-drops-with-insufflation'], consid: ['trendelenburg'] } },
+  lapadm: { name: 'Laparoscopic, admitted (GA, ETT)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], m: ['twitch-monitor'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['ett', 'recheck-tube-after-positioning'], m2: ['sevo', 'full-paralysis'], e: ['ondansetron~4 mg', 'dexamethasone~10 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'floor'], ifthen: ['hr-drops-with-insufflation'] } },
+  adm: { name: 'Open surgery, admitted (GA, ETT)', c: { v: ['2-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], m: ['twitch-monitor'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['ett', 'dl-first-vl-backup'], m2: ['sevo', 'full-paralysis'], e: ['ondansetron~4 mg', 'dexamethasone~10 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'pain-surgeon-dependent', 'floor'] } },
+  lma: { name: 'GA, LMA', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], i: ['fentanyl', 'lidocaine', 'propofol'], a: ['lma'], m2: ['sevo', 'spontaneous-ventilation'], e: ['ondansetron~4 mg', 'dexamethasone~10 mg', 'lma-out-awake'], post: ['acetaminophen', 'home'], ifthen: ['laryngospasm'] } },
   mac: { name: 'MAC, natural airway', c: { v: ['1-piv'], a: ['nasal-cannula-co2-lma-ready'], m2: ['propofol-sedation'], post: ['home'], ifthen: ['obstructing-in-pacu'], ask: ['will-the-surgeon-inject-local'] } },
-  spine: { name: 'Spine fusion, neuromonitoring (TIVA, ETT)', c: { v: ['large-bore-piv~x2', 'a-line~after induction', 't-s'], p: ['midazolam~1–2 mg', 'cefazolin', 'tranexamic-acid-per-surgeon', 'prone-eyes-face-free-belly-free-arms-pad'], m: ['twitch-monitor', 'bis', 'nerve-monitoring~MEP/SSEP', 'foley', 'temp-probe'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium', 'methadone-dose-per-attending'], a: ['ett', 'dl-first-vl-backup', 'soft-bite-blocks-both-sides', 'recheck-tube-after-positioning'], m2: ['tiva~propofol 100–150 mcg/kg/min;remifentanil 0.05–0.2 mcg/kg/min', 'no-more-paralytic', 'phenylephrine-for-low-bp', 'keep-warm-hydrated'], e: ['ondansetron~4 mg', 'dexamethasone~8 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'check-face-airway-swelling', 'smooth-awake-extubation'], post: ['acetaminophen', 'pain-surgeon-dependent', 'floor-vs-icu'], ifthen: ['nerve-signal-drops', 'ebl-gt-1-500-ml', 'vision-loss-risk-prone', 'tube-out-while-prone'], recheck: ['baseline-numbness-or-weakness', 'last-anticoagulant-dose'], ask: ['nerve-monitoring-nim-mep-ssep-levels', 'txa-cell-saver', 'transfusion-trigger', 'methadone-dose', 'ketorolac-ok'], goals: ['signal-drop-run-the-checklist-out-loud'] } },
-  disc: { name: 'Lumbar discectomy / laminectomy (GA, ETT)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'cefazolin', 'prone-eyes-face-free-belly-free-arms-pad'], m: ['twitch-monitor'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['ett', 'dl-first-vl-backup', 'recheck-tube-after-positioning'], m2: ['sevo', 'paralytic-by-twitches', 'low-opioid'], e: ['ondansetron~4 mg', 'dexamethasone~8 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'check-face-airway-swelling', 'smooth-awake-extubation'], post: ['acetaminophen', 'ketorolac-per-surgeon', 'home-vs-floor'], ifthen: ['sudden-low-bp-spine-or-robot', 'tube-out-while-prone'], consid: ['short-case'], recheck: ['baseline-numbness-or-weakness', 'last-anticoagulant-dose'], ask: ['nerve-monitoring-nim-mep-ssep-levels', 'will-the-surgeon-inject-local', 'ketorolac-ok'], goals: ['prone-flip-tube-lines-eyes'] } },
-  acdf: { name: 'ACDF, neuromonitoring (TIVA, ETT)', c: { v: ['2-piv~before tucking arms'], p: ['midazolam~1–2 mg', 'cefazolin', 'arms-tucked-padded'], m: ['twitch-monitor', 'bis', 'nerve-monitoring~MEP/SSEP'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['ett', 'vl-first', 'neutral-neck', 'soft-bite-blocks-both-sides'], m2: ['tiva~propofol 100–150 mcg/kg/min;remifentanil 0.05–0.2 mcg/kg/min', 'no-more-paralytic', 'phenylephrine-for-low-bp'], e: ['ondansetron~4 mg', 'dexamethasone~8 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'neck-neuro-checks', 'floor'], ifthen: ['neck-swelling-or-stridor-after-neck-surg', 'nerve-signal-drops'], consid: ['neck-retraction'], recheck: ['baseline-numbness-or-weakness', 'neck-rom-mouth-opening', 'last-anticoagulant-dose'], ask: ['nerve-monitoring-nim-mep-ssep-levels', 'drop-cuff-pressure-after-retractors', 'anything-in-the-esophagus'], goals: ['signal-drop-run-the-checklist-out-loud'] } },
-  breast: { name: 'Breast surgery (GA, LMA)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'cefazolin', 'arms-out-under-90'], m: ['cuff-pulse-ox-on-non-operative-arm'], i: ['fentanyl', 'lidocaine', 'propofol'], a: ['lma', 'ett-vl-backup'], m2: ['sevo', 'spontaneous-ventilation'], e: ['ondansetron~4 mg', 'dexamethasone~4 mg', 'lma-out-awake'], post: ['acetaminophen', 'ketorolac-per-surgeon', 'home'], ifthen: ['laryngospasm'], consid: ['block-surgeon-local'], ask: ['block-or-surgeon-local-only', 'lma-vs-ett', 'ketorolac-ok'] } },
+  spine: { name: 'Spine fusion, neuromonitoring (TIVA, ETT)', c: { v: ['large-bore-piv~x2', 'a-line~after induction', 't-s'], p: ['midazolam~1–2 mg', 'cefazolin', 'tranexamic-acid-per-surgeon', 'prone-eyes-face-free-belly-free-arms-pad'], m: ['twitch-monitor', 'bis', 'nerve-monitoring~MEP/SSEP', 'foley', 'temp-probe'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium', 'methadone-dose-per-attending'], a: ['ett', 'dl-first-vl-backup', 'soft-bite-blocks-both-sides', 'recheck-tube-after-positioning'], m2: ['tiva~propofol 100–150 mcg/kg/min;remifentanil 0.05–0.2 mcg/kg/min', 'no-more-paralytic', 'phenylephrine-for-low-bp', 'keep-warm-hydrated'], e: ['ondansetron~4 mg', 'dexamethasone~10 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'check-face-airway-swelling', 'smooth-awake-extubation'], post: ['acetaminophen', 'pain-surgeon-dependent', 'floor-vs-icu'], ifthen: ['nerve-signal-drops', 'ebl-gt-1-500-ml', 'vision-loss-risk-prone', 'tube-out-while-prone'], recheck: ['baseline-numbness-or-weakness', 'last-anticoagulant-dose'], ask: ['nerve-monitoring-nim-mep-ssep-levels', 'txa-cell-saver', 'transfusion-trigger', 'methadone-dose', 'ketorolac-ok'], goals: ['signal-drop-run-the-checklist-out-loud'] } },
+  disc: { name: 'Lumbar discectomy / laminectomy (GA, ETT)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'cefazolin', 'prone-eyes-face-free-belly-free-arms-pad'], m: ['twitch-monitor'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['ett', 'dl-first-vl-backup', 'recheck-tube-after-positioning'], m2: ['sevo', 'paralytic-by-twitches', 'low-opioid'], e: ['ondansetron~4 mg', 'dexamethasone~10 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'check-face-airway-swelling', 'smooth-awake-extubation'], post: ['acetaminophen', 'ketorolac-per-surgeon', 'home-vs-floor'], ifthen: ['sudden-low-bp-spine-or-robot', 'tube-out-while-prone'], consid: ['short-case'], recheck: ['baseline-numbness-or-weakness', 'last-anticoagulant-dose'], ask: ['nerve-monitoring-nim-mep-ssep-levels', 'will-the-surgeon-inject-local', 'ketorolac-ok'], goals: ['prone-flip-tube-lines-eyes'] } },
+  acdf: { name: 'ACDF, neuromonitoring (TIVA, ETT)', c: { v: ['2-piv~before tucking arms'], p: ['midazolam~1–2 mg', 'cefazolin', 'arms-tucked-padded'], m: ['twitch-monitor', 'bis', 'nerve-monitoring~MEP/SSEP'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['ett', 'vl-first', 'neutral-neck', 'soft-bite-blocks-both-sides'], m2: ['tiva~propofol 100–150 mcg/kg/min;remifentanil 0.05–0.2 mcg/kg/min', 'no-more-paralytic', 'phenylephrine-for-low-bp'], e: ['ondansetron~4 mg', 'dexamethasone~10 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'neck-neuro-checks', 'floor'], ifthen: ['neck-swelling-or-stridor-after-neck-surg', 'nerve-signal-drops'], consid: ['neck-retraction'], recheck: ['baseline-numbness-or-weakness', 'neck-rom-mouth-opening', 'last-anticoagulant-dose'], ask: ['nerve-monitoring-nim-mep-ssep-levels', 'drop-cuff-pressure-after-retractors', 'anything-in-the-esophagus'], goals: ['signal-drop-run-the-checklist-out-loud'] } },
+  breast: { name: 'Breast surgery (GA, LMA)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'cefazolin', 'arms-out-under-90'], m: ['cuff-pulse-ox-on-non-operative-arm'], i: ['fentanyl', 'lidocaine', 'propofol'], a: ['lma', 'ett-vl-backup'], m2: ['sevo', 'spontaneous-ventilation'], e: ['ondansetron~4 mg', 'dexamethasone~10 mg', 'lma-out-awake'], post: ['acetaminophen', 'ketorolac-per-surgeon', 'home'], ifthen: ['laryngospasm'], consid: ['block-surgeon-local'], ask: ['block-or-surgeon-local-only', 'lma-vs-ett', 'ketorolac-ok'] } },
   tonsil: { name: 'Pediatric tonsillectomy (GA, oral RAE)', c: { v: ['iv-after-mask-induction'], p: ['midazolam-po-child', 'parent-present', 'shoulder-roll'], m: ['twitch-monitor'], i: ['mask-induction', 'fentanyl', 'propofol', 'rocuronium'], a: ['oral-rae', 'dl-first-vl-backup'], m2: ['sevo', 'low-opioid', 'fio2-30-near-cautery', 'no-n2o'], e: ['ondansetron', 'dexamethasone', 'sugammadex-by-twitches', 'smooth-awake-extubation'], post: ['acetaminophen', 'ibuprofen-if-surgeon-ok', 'no-codeine-or-tramadol', 'home-vs-floor'], ifthen: ['laryngospasm', 'airway-fire'], consid: ['shared-airway-cautery'], recheck: ['recent-uri', 'nosebleeds-bruising-bleeding-with-past-s', 'family-anesthesia-history', 'loose-teeth', 'npo-time'], ask: ['mask-or-iv-induction', 'awake-or-deep-extubation', 'home-vs-floor'], goals: ['mask-induction-with-a-parent-there'] } },
-  cords: { name: 'Laryngeal surgery (GA, MLT)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg'], m: ['twitch-monitor', 'bis'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['small-tube-mlt', 'vl-first'], m2: ['tiva~propofol 100–150 mcg/kg/min;remifentanil 0.05–0.2 mcg/kg/min', 'full-paralysis', 'fio2-30-near-cautery'], e: ['ondansetron~4 mg', 'dexamethasone~8 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'home-vs-floor'], ifthen: ['stridor-after-extubation', 'laryngospasm'], consid: ['open-thyroplasty', 'injection-through-the-scope'], recheck: ['prior-anesthesia-record', 'family-anesthesia-history'], ask: ['which-procedure-which-side', 'mac-or-ga', 'ketorolac-ok'] } },
+  cords: { name: 'Laryngeal surgery (GA, MLT)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg'], m: ['twitch-monitor', 'bis'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['small-tube-mlt', 'vl-first'], m2: ['tiva~propofol 100–150 mcg/kg/min;remifentanil 0.05–0.2 mcg/kg/min', 'full-paralysis', 'fio2-30-near-cautery'], e: ['ondansetron~4 mg', 'dexamethasone~10 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'home-vs-floor'], ifthen: ['stridor-after-extubation', 'laryngospasm'], consid: ['open-thyroplasty', 'injection-through-the-scope'], recheck: ['prior-anesthesia-record', 'family-anesthesia-history'], ask: ['which-procedure-which-side', 'mac-or-ga', 'ketorolac-ok'] } },
   anal: { name: 'Anorectal surgery (GA, LMA)', c: { v: ['1-piv'], p: ['midazolam~1–2 mg', 'antibiotic-per-surgery'], i: ['fentanyl', 'lidocaine', 'propofol'], a: ['lma', 'ett-vl-backup'], m2: ['sevo', 'deepen-before-stimulation'], e: ['ondansetron~4 mg', 'lma-out-awake'], post: ['acetaminophen', 'ketorolac-per-surgeon', 'must-void-before-home', 'home'], ifthen: ['laryngospasm', 'hr-drops-with-stimulation'], consid: ['exparel'], ask: ['position-lithotomy-or-prone', 'will-the-surgeon-inject-local', 'ketorolac-ok'] } },
-  robot: { name: 'Robotic pelvic surgery (GA, ETT)', c: { v: ['2-piv~before tucking arms', 't-s'], p: ['midazolam~1–2 mg', 'cefazolin', 'arms-tucked-padded'], m: ['twitch-monitor', 'bis', 'temp-probe'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['ett', 'dl-first-vl-backup', 'og-tube', 'recheck-tube-after-positioning'], m2: ['sevo', 'remifentanil', 'full-paralysis'], e: ['ondansetron~4 mg', 'dexamethasone~8 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'ketorolac-per-surgeon', 'home-vs-floor'], ifthen: ['hr-drops-with-insufflation', 'ebl-gt-1-500-ml'], consid: ['trendelenburg', 'robot-docked'], recheck: ['hgb-back'], ask: ['transfusion-trigger'], goals: ['robot-check-the-tube-after-trendelenburg'] } }
+  robot: { name: 'Robotic pelvic surgery (GA, ETT)', c: { v: ['2-piv~before tucking arms', 't-s'], p: ['midazolam~1–2 mg', 'cefazolin', 'arms-tucked-padded'], m: ['twitch-monitor', 'bis', 'temp-probe'], i: ['fentanyl', 'lidocaine', 'propofol', 'rocuronium'], a: ['ett', 'dl-first-vl-backup', 'og-tube', 'recheck-tube-after-positioning'], m2: ['sevo', 'remifentanil', 'full-paralysis'], e: ['ondansetron~4 mg', 'dexamethasone~10 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation'], post: ['acetaminophen', 'ketorolac-per-surgeon', 'home-vs-floor'], ifthen: ['hr-drops-with-insufflation', 'ebl-gt-1-500-ml'], consid: ['trendelenburg', 'robot-docked'], recheck: ['hgb-back'], ask: ['transfusion-trigger'], goals: ['robot-check-the-tube-after-trendelenburg'] } }
 };
 
 /* Quick picks whose wording changed: saved plans are moved to the new wording when they open */
-window.REPICK = {"skips meds":"non-adherent","under 2 weeks":"<2 weeks","2 to 6 weeks":"2–6 weeks","still coughing":"persistent cough","with activity":"exertional","lying flat":"when supine","sleeps on 2 or more pillows":"≥2-pillow orthopnea","CPAP nightly":"on CPAP","CPAP use not in any note":"CPAP use not documented","severity not in any note":"severity not documented","result not in notes":"result: ____","ever intubated":"prior intubation","not controlled":"poorly controlled","with exercise only":"exercise-induced","still increasing dose":"dose escalation","nausea or early fullness":"GI symptoms","node surgery":"lymph node dissection","fistula":"AV fistula","clotting disorder":"thrombophilia","ANC under 1,000":"ANC <1,000","no count in notes":"count not documented","under 100":"<100k","under 50":"<50k","now":"current","in past 3 months":"within 3 months","pressing on the airway":"compressive symptoms","under 3 months ago":"<3 months ago","no deficit":"no residual deficit","gas bubble possible":"possible intraocular gas","being watched":"under surveillance","last over 1 year ago":"last >1 year ago","Viagra / Cialis":"PDE5 inhibitor (Viagra / Cialis)","before arms are tucked":"before tucking arms","start early, needs about 1 h":"start early, infuse over ≥60 min","2 mg/kg if ≥2":"2 mg/kg (≥2 twitches)","4 mg/kg if deep":"4 mg/kg (deep block)","vasopressin if not responding (ACEi/ARB)":"vasopressin if refractory (ACEi/ARB)","checked in last 6 to 12 months":"interrogated within 6–12 months","no echo in chart":"no echo on file","swelling or anaphylaxis":"angioedema / anaphylaxis"};
+window.REPICK = {"15 mg (65+, kidney, under 50 kg)":"15 mg","no medication":"not on medication","skips meds":"non-adherent","under 2 weeks":"<2 weeks","2 to 6 weeks":"2–6 weeks","still coughing":"persistent cough","with activity":"exertional","lying flat":"when supine","sleeps on 2 or more pillows":"≥2-pillow orthopnea","CPAP nightly":"on CPAP","CPAP use not in any note":"CPAP use not documented","severity not in any note":"severity not documented","result not in notes":"result: ____","ever intubated":"prior intubation","not controlled":"poorly controlled","with exercise only":"exercise-induced","still increasing dose":"dose escalation","nausea or early fullness":"GI symptoms","node surgery":"lymph node dissection","fistula":"AV fistula","clotting disorder":"thrombophilia","ANC under 1,000":"ANC <1,000","no count in notes":"count not documented","under 100":"<100k","under 50":"<50k","now":"current","in past 3 months":"within 3 months","pressing on the airway":"compressive symptoms","under 3 months ago":"<3 months ago","no deficit":"no residual deficit","gas bubble possible":"possible intraocular gas","being watched":"under surveillance","last over 1 year ago":"last >1 year ago","Viagra / Cialis":"PDE5 inhibitor (Viagra / Cialis)","before arms are tucked":"before tucking arms","start early, needs about 1 h":"start early, infuse over ≥60 min","2 mg/kg if ≥2":"2 mg/kg (≥2 twitches)","4 mg/kg if deep":"4 mg/kg (deep block)","vasopressin if not responding (ACEi/ARB)":"vasopressin if refractory (ACEi/ARB)","checked in last 6 to 12 months":"interrogated within 6–12 months","no echo in chart":"no echo on file","swelling or anaphylaxis":"angioedema / anaphylaxis"};
 
 /* What a ticked option points to: [option, then suggest these box:option] */
 window.LINKS = [
@@ -222,15 +225,336 @@ window.EXAMPLE = {
     { f: { proc: 'Shoulder arthroscopy, rotator cuff repair', cat: 'Ortho, shoulder and elbow', side: 'R', start: '07:30', age: '58', sex: 'M', wt: '104', ht: '178', pos: 'Beach chair', surg: 'Haddad', asa: 'III · >4', block: 'Interscalene' }, st: 'beach',
       v: { airway: { c: P('easy-mask', 'grade-2a~DL', 'prior-tube~7.5 ETT') }, cardiac: { c: P('htn~on ACEi/ARB', 'gt-4-mets') }, pulm: { c: P('osa~moderate;not using CPAP') }, gi: { c: P('denies-gerd') }, endo: { c: P('type-2-dm~oral meds') }, meds: { c: P('confirm-held~ACEi/ARB;metformin') }, allergy: { c: P('nkda') }, labs: { c: P('bmp-normal', 'a1c~~7.1') },
         big: { t: 'R rotator cuff tear · HTN on ACEi · moderate OSA, not using CPAP · type 2 DM on oral meds · NKDA' },
-        v: { c: P('1-piv') }, p: { c: P('midazolam~1 mg', 'scheduled-block~~R interscalene', 'cefazolin~2 g') }, m: { c: P('twitch-monitor', 'cuff-pulse-ox-on-non-operative-arm') }, i: { c: P('ramp-head-up', 'fentanyl~1', 'lidocaine~1', 'propofol~1.5;2', 'rocuronium~0.6') }, a: { c: P('ett~7.5', 'dl-first-vl-backup') }, m2: { c: P('sevo', 'low-opioid', 'phenylephrine-for-low-bp') }, e: { c: P('ondansetron~4 mg', 'dexamethasone~4 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'awake-head-up') }, post: { c: P('acetaminophen', 'osa-monitoring-in-pacu', 'home-vs-floor') },
+        v: { c: P('1-piv') }, p: { c: P('midazolam~1 mg', 'scheduled-block~~R interscalene', 'cefazolin~2 g') }, m: { c: P('twitch-monitor', 'cuff-pulse-ox-on-non-operative-arm') }, i: { c: P('ramp-head-up', 'fentanyl~1', 'lidocaine~1', 'propofol~1.5;2', 'rocuronium~0.6') }, a: { c: P('ett~7.5', 'dl-first-vl-backup') }, m2: { c: P('sevo', 'low-opioid', 'phenylephrine-for-low-bp') }, e: { c: P('ondansetron~4 mg', 'dexamethasone~10 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'awake-head-up') }, post: { c: P('acetaminophen', 'osa-monitoring-in-pacu', 'home-vs-floor') },
         ifthen: { c: P('low-bp-sitting-up', 'low-bp~vasopressin if refractory (ACEi/ARB)', 'glucose-gt-180') }, recheck: { c: P('cpap-at-home', 'baseline-numbness-or-weakness') }, ask: { c: P('home-vs-floor') }, why: { c: P('low-opioid', 'awake-extubation') }, goals: { t: 'Reference blood pressure to the tragus in beach chair' } } },
     { f: { proc: 'Laparoscopic cholecystectomy', cat: 'General surgery', start: '10:15', age: '34', sex: 'F', wt: '71', ht: '165', pos: 'Supine', surg: 'Marsh', asa: 'II · >4' }, st: 'lap',
       v: { airway: { c: P('no-prior-anesthesia-record-found') }, cardiac: { c: P('gt-4-mets') }, pulm: { c: P('asthma~well controlled;albuterol only') }, gi: { c: P('gerd~active symptoms') }, prior: { c: P('ponv-motion-sickness') }, meds: { c: P('confirm-taken-dos~inhalers') }, allergy: { c: P('sulfa~rash') },
         big: { t: 'Gallstones with reflux symptoms · well controlled asthma · motion sickness · sulfa allergy' },
-        v: { c: P('1-piv') }, p: { c: P('albuterol~2–4 puffs', 'aprepitant~40 mg PO', 'midazolam~2 mg') }, m: { c: P('twitch-monitor') }, i: { c: P('rsi', 'fentanyl~1', 'lidocaine~1', 'propofol~2;2.5', 'rocuronium~1.2') }, a: { c: P('ett~7.0', 'vl-first') }, m2: { c: P('sevo', 'full-paralysis') }, e: { c: P('ondansetron~4 mg', 'dexamethasone~8 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation') }, post: { c: P('acetaminophen', 'ketorolac-per-surgeon', 'home') },
+        v: { c: P('1-piv') }, p: { c: P('albuterol~2–4 puffs', 'aprepitant~40 mg PO', 'midazolam~2 mg') }, m: { c: P('twitch-monitor') }, i: { c: P('rsi', 'fentanyl~1', 'lidocaine~1', 'propofol~2;2.5', 'rocuronium~1.2') }, a: { c: P('ett~7.0', 'vl-first') }, m2: { c: P('sevo', 'full-paralysis') }, e: { c: P('ondansetron~4 mg', 'dexamethasone~10 mg', 'sugammadex-by-twitches~2 mg/kg (≥2 twitches)', 'smooth-awake-extubation') }, post: { c: P('acetaminophen', 'ketorolac-per-surgeon', 'home') },
         ifthen: { c: P('wheeze-bronchospasm', 'hr-drops-with-stimulation') }, recheck: { c: P('wheeze-last-albuterol', 'reflux-nausea-or-early-fullness-today') }, ask: { c: P('rsi-or-standard-induction') }, why: { c: P('rsi') }, goals: { c: P('explain-my-induction-choice-in-one-line') } } }
   ]
 };
 window.MAPDATA = { slug, chip };
 }
 window.LEARN['starter:lapadm'] = window.LEARN['starter:lap'];
+
+/* Regional and neuraxial techniques by region. A star marks techniques with no side */
+window.BLOCKS = {
+  'Upper limb': 'Interscalene|Superior trunk|Supraclavicular|Infraclavicular|Axillary|Suprascapular|Forearm nerve blocks|Wrist block|Digital block|Bier block (IV regional)',
+  'Lower limb': 'Adductor canal|Femoral|IPACK|Fascia iliaca|PENG|Lumbar plexus|Popliteal sciatic|Proximal sciatic|Saphenous|Ankle block|Lateral femoral cutaneous|Obturator',
+  'Chest and abdomen': 'TAP|Subcostal TAP|Rectus sheath|Quadratus lumborum|Ilioinguinal / iliohypogastric|Erector spinae (ESP)|Paravertebral|PECS I / II|Serratus anterior|Intercostal|Parasternal|Pudendal|Penile*',
+  'Head and neck': 'Superficial cervical plexus|Scalp*|Peribulbar|Retrobulbar|Sub-Tenon|Airway blocks*',
+  'Neuraxial': 'Spinal*|Epidural*|Combined spinal-epidural*|Caudal*'
+};
+/* Usual choices for an operation, offered first. The first match wins */
+window.BLOCKFOR = [
+  [/shoulder|rotator|clavicle|humer(al|us)|biceps teno|bankart|latarjet/i, 'Interscalene|Superior trunk|Supraclavicular|Suprascapular'], [/elbow|olecranon|forearm|radius|ulna/i, 'Supraclavicular|Infraclavicular|Axillary'], [/carpal|wrist|hand|finger|thumb|trigger|dupuytren|scaph/i, 'Axillary|Supraclavicular|Wrist block|Bier block (IV regional)'], [/fistula|dialysis access|AV graft/i, 'Supraclavicular|Axillary'],
+  [/total knee|knee arthroplasty|TKA/i, 'Adductor canal|IPACK|Spinal|Femoral'], [/ACL|MPFL|patell|quadriceps|knee|tibial plateau/i, 'Adductor canal|Femoral|IPACK'], [/hip|acetab|femur|femoral neck|intertroch/i, 'PENG|Fascia iliaca|Spinal|Lumbar plexus'], [/below-knee|transtibial/i, 'Popliteal sciatic|Saphenous|Spinal'], [/above-knee/i, 'Femoral|Proximal sciatic|Spinal'], [/ankle|achilles|foot|bunion|hammer|metatars|calcan|lisfranc|toe|hindfoot|pilon|fibula|tibia/i, 'Popliteal sciatic|Saphenous|Ankle block'],
+  [/cesarean|c-section/i, 'Spinal|Combined spinal-epidural|Epidural|Quadratus lumborum|TAP'], [/labor|vaginal delivery/i, 'Epidural|Combined spinal-epidural'], [/breast|mastectomy|lumpectomy|axillary node/i, 'PECS I / II|Paravertebral|Erector spinae (ESP)|Serratus anterior'], [/thorac(ic|otomy)|VATS|lobectomy, lung|lobectomy|esophagectomy|rib/i, 'Erector spinae (ESP)|Paravertebral|Epidural|Serratus anterior|Intercostal'], [/CABG|sternotomy|valve replacement/i, 'Parasternal|Erector spinae (ESP)'],
+  [/inguinal|orchi|hydrocele|varicocele/i, 'Ilioinguinal / iliohypogastric|TAP|Spinal'], [/umbilical|ventral|epigastric hernia/i, 'Rectus sheath|TAP'], [/circumcision|hypospadias/i, 'Penile|Caudal'], [/laparotomy|whipple|cystectomy|open .*(colectomy|nephrectomy)|liver|hepatectomy/i, 'Epidural|TAP|Erector spinae (ESP)|Quadratus lumborum'], [/laparoscop|robotic|appendectomy|colectomy|cholecyst|hysterectomy|nephrectomy|prostatectomy/i, 'TAP|Subcostal TAP|Quadratus lumborum'],
+  [/carotid|thyroid|parathyroid/i, 'Superficial cervical plexus'], [/craniotomy|deep brain/i, 'Scalp'], [/cataract|vitrect|retina|glaucoma|cornea/i, 'Peribulbar|Sub-Tenon'], [/spine|lamin|fusion|discectomy|scoliosis/i, 'Erector spinae (ESP)'], [/TURP|TURBT|cystoscopy|hemorrhoid|perineal/i, 'Spinal']
+];
+
+/* Short explanations behind the i button beside each field */
+window.HELP = {
+ "df:date": "Date of surgery. Used to sort your days and to erase patient details the day after. It is not printed unless you turn that on.",
+ "df:room": "Operating room or anesthetizing location, such as 8, MRI or Endo.",
+ "df:staff": "The anesthesiologist supervising you today. Last name is enough. The surgeon has a separate field.",
+ "df:senior": "The senior anesthesia resident or fellow you are paired with, if any.",
+ "df:intern": "You. It carries over to your next day.",
+ "day:surg": "The operating surgeon. With more than one case, enter it for each case below.",
+ "df:goal": "One skill or topic you want to work on today, to tell your attending in the morning. Examples: first awake fiberoptic, titrate remifentanil, interscalene block. Prints on your full version only, not on the copy you share.",
+ "ncase": "How many cases you have in this room today. Pick a number and a short entry for each appears below. You can add more later.",
+ "cf:proc": "The operation, by name or abbreviation. Picking one from the list fills in the service, usual position and a starting plan you can edit.",
+ "cf:cat": "The surgical specialty. Filled in when you pick a procedure. It sorts your case library.",
+ "side": "Side of the operation, as on the consent. Prints in front of the procedure.",
+ "cf:lvl": "Spinal level or exact site, such as L4–L5 or left index finger.",
+ "cf:age": "Age in years. For infants, write months or weeks, such as 8 mo. Adult doses turn off under 18.",
+ "sex": "Used for ideal body weight, nausea risk and blood volume. More has gender options, which print in words.",
+ "cf:asar": "Optional. The condition that sets the class, such as BMI 42 with OSA on CPAP. Prints in the patient summary.",
+ "cf:gi": "Optional. Prints in words in place of M or F. Dose math still uses the M or F above.",
+ "cf:wt": "Most recent weight. All weight-based doses use it. Tap kg to switch to lb.",
+ "cf:ht": "Used for BMI and ideal body weight. Write cm, or feet and inches such as 5'10.",
+ "asa": "ASA physical status, with adult examples from the ASA (2020):\nI  Healthy, non-smoker, little or no alcohol.\nII  Mild disease, no real limits: smoker, BMI 30 to 40, pregnancy, well-controlled diabetes or hypertension.\nIII  Severe disease with real limits: BMI 40 or more, COPD, poorly controlled diabetes or hypertension, pacemaker, regular dialysis, MI, stroke, TIA or stent more than 3 months ago.\nIV  Constant threat to life: MI, stroke, TIA or stent within 3 months, ongoing ischemia, severe valve disease, severely low EF, sepsis, shock.\nV  Not expected to survive without the operation: ruptured aneurysm, massive trauma.\nE  Add for an emergency, when delay raises the risk to life or limb.",
+ "cf:pos": "Position during surgery. It changes the suggestions, such as eye and face checks when prone.",
+ "cf:start": "Scheduled start. The first case starts at 7:30 AM until you change it. Cases sort by this time.",
+ "cf:surg": "The operating surgeon, not the anesthesiologist.",
+ "cf:wtn": "Month the weight and height were charted, so you know if they are out of date. The list shows month and year. It prints as time passed, such as 2 months ago, because an exact chart date is a patient identifier.",
+ "flags": "The history that changes the plan the most, so you check for it first. Anything you tap here is also filled in under Assessment.",
+ "allergy-q": "Tap each allergy, then its reaction. Not listed? Use Other allergy and type it.",
+ "cf:asa": "ASA class, with functional capacity (METs) if you like. Fewer than 4 METs means unable to climb a flight of stairs.",
+ "cf:npo": "Last solids and clear liquids, such as solids 2100, clears 0500.",
+ "cf:hgb": "Hemoglobin and platelets, such as 12.8 / 210.",
+ "cf:cr": "Creatinine and potassium, such as 0.9 / 4.1.",
+  "mets": "Functional capacity in metabolic equivalents (METs):\n1  Eating, dressing, sitting.\n2 to 3  Slow walk on level ground, light housework.\n4  One flight of stairs, a hill, or brisk walking at 4 mph.\n5 to 10  Two flights without stopping, heavy housework, golf without a cart, doubles tennis.\nOver 10  Running, singles tennis, swimming laps, skiing.\nUnder 4 is poor. The 2024 AHA/ACC guideline prefers a scored questionnaire (DASI); 34 or less means higher risk.",
+ "ivs": "Where you would like the peripheral IV. Leave Either if it does not matter. Non-op is the side opposite the operation. It is checked against limb precautions and the operative side.",
+ "aw3": "Your first choice and two backups. They fill in from the airway you pick below. Change any of them.",
+ "labw": "Sets one date for every result picked here. To date one result differently, use the menu beside it. Dates print as time passed, such as 2 weeks ago, because an exact chart date is a patient identifier.",
+ "cern": "Your note as plain text, ready to paste. Pick the format your hospital uses, or add it once and it is kept on this device. Copy on the same computer you chart on. Blanks are marked so you can jump to them.",
+ "cf:risk": "Choose only after the conversation has happened. It prints in the note exactly as chosen.",
+ "chip:post:ketorolac-per-surgeon": "Use 15 mg for age 65 or older, kidney disease, or weight under 50 kg. Otherwise 30 mg IV. Avoid with bleeding risk or advanced kidney disease.",
+ "chip:e:dexamethasone": "10 mg is the default here. The usual nausea-prevention range is 4 to 8 mg, and trials went up to 10 mg. Raises glucose. Children: 0.15 mg/kg.",
+ "chip:e:dexmedetomidine": "For a smooth or pediatric wake-up. Give IV over about 10 minutes near the end of surgery, not as a fast push. A fast push causes bradycardia and a brief rise in BP. In one adult trial, 1 mcg/kg controlled coughing best and all doses lowered BP.",
+ "chip:e:nitrous": "Inhaled. Run it while the volatile washes out, then switch to 100% oxygen before extubation. Avoid with pneumothorax, bowel obstruction, middle ear surgery or gas in the eye. Adds nausea risk. In one trial in children it did not lower agitation.",
+ "rb": "Whether a nerve block, spinal or epidural is planned. Discuss puts it on your list of questions for the attending instead of in the plan.",
+ "bk:n": "The block you plan to do. Common choices for this operation come first. Choose Other to type your own.",
+ "bks": "Side of the block. It starts as the side of the operation. Confirm it at the block time-out.",
+ "bkt": "Single shot is one injection. Catheter is a continuous infusion after surgery.",
+ "bk:x": "Local anesthetic, concentration and volume, or who is placing it. Example: ropivacaine 0.5% 20 mL, by the regional team.",
+ "box:allergy": "Drug and reaction. Tap NKDA if there are none. Separate a true allergy from a side effect.",
+ "exam": "Copy the exam from a past anesthesia record or pre-op visit, or enter your own on the day. Pick only what you have. FB on the sheet means fingerbreadths.",
+ "box:airway": "What predicts mask ventilation and intubation: Mallampati, thyromental distance, mouth opening, neck motion, teeth, beard, and how past intubations went.",
+ "box:cardiac": "Conditions, how well controlled they are, exercise tolerance, and the latest EKG or echo that changes your plan.",
+ "box:pulm": "Sleep apnea and CPAP use, asthma or COPD control, home oxygen, smoking, and any recent cold.",
+ "box:gi": "Anything that raises aspiration risk: reflux, GLP-1 drugs, gastroparesis, full stomach.",
+ "box:endo": "Kidney, diabetes, thyroid, steroid use, bleeding and blood thinners.",
+ "box:neuro": "Stroke, seizures, neck disease, chronic pain, and any weakness or numbness to document before a block or positioning.",
+ "box:meds": "What to confirm was taken, held, or last dosed on the day of surgery. The full home list does not need to be here.",
+ "box:prior": "Past anesthetics: airway grade, nausea, awareness, and family history of malignant hyperthermia or pseudocholinesterase deficiency.",
+ "box:labs": "Only results that affect the plan, with the date if they are old.",
+ "box:v": "Vascular access. IV number and size, arterial or central line, type and screen.",
+ "box:p": "Premedication, position and anything to finish before induction, such as antibiotics or a block.",
+ "box:m": "Monitors beyond the ASA standard set, such as twitch monitor, BIS or arterial line.",
+ "box:i": "Induction drugs and doses, and whether you need rapid sequence.",
+ "box:a": "First airway plan and the backup: device, size, blade or video.",
+ "box:m2": "Maintenance. Volatile or TIVA, opioid plan, paralysis, blood pressure support.",
+ "box:e": "Emergence. Nausea prevention, reversal, and awake or deep extubation.",
+ "box:post": "Pain plan after surgery and where the patient goes.",
+ "box:ifthen": "The one or two problems most likely in this case and your first move for each.",
+ "box:consid": "What makes this operation or patient different. Two to four short lines.",
+ "box:recheck": "Questions to ask or findings to confirm at the bedside on the day of surgery.",
+ "box:ask": "Decisions to settle with your attending or at the team brief before the case starts.",
+ "box:why": "Why you chose this plan, in a line. Useful when your attending asks.",
+ "box:goals": "One or two things to learn from this case. Prints on your full version only.",
+ "fmt": "Day Sheet puts up to three cases on one page that folds to pocket size. Case Plan is one full page per case.",
+ "pv": "Full version is yours: it adds the drug reference, room setup and your learning goals. Plan only is the clean copy to share with your attending or senior."
+};
+
+/* ---------- Version 6.5: allergies, red flags, positions and intra-op charting options ---------- */
+{ const bx = id => window.SHARED_DEFAULT.boxes.find(b => b.id === id), ADD = (id, l) => { const b = bx(id); for (const x of l.trim().split('\n')) { const k = window.CHIP(x.trim()); if (!b.chips.some(q => q.id === k.id)) b.chips.push(k); } }, OPT = (id, c, o) => { const k = bx(id).chips.find(q => q.id === c); k.o = [...new Set([...k.o, ...o.split(';').map(q => q.trim())])]; };
+  { const b = bx('allergy'), other = b.chips.find(k => k.id === 'other-allergy'); b.chips = b.chips.filter(k => k !== other);
+  ADD('allergy', `Cephalosporin
+clindamycin@@Clindamycin
+Vancomycin | infusion reaction (flushing); rash; hives; angioedema / anaphylaxis
+macrolide@@Macrolide (azithromycin, erythromycin)
+fluoroquinolone@@Fluoroquinolone (ciprofloxacin, levofloxacin)
++tetracycline@@Tetracycline (doxycycline)
++Metronidazole
++Nitrofurantoin
+Morphine | itching; hives; nausea; angioedema / anaphylaxis
+oxycodone-or-hydrocodone@@Oxycodone / hydrocodone | itching; nausea; rash
++Acetaminophen
++Tramadol
+local-anesthetic@@Local anesthetic | lidocaine; ester type; palpitations with epinephrine; hives; angioedema / anaphylaxis
+neuromuscular-blocker@@Neuromuscular blocker | rocuronium; succinylcholine; angioedema / anaphylaxis
++Propofol
++sugammadex-allergy@@Sugammadex
++Midazolam
+chlorhexidine@@Chlorhexidine | hives; skin irritation; angioedema / anaphylaxis
+povidone-iodine@@Povidone-iodine (Betadine)
++Gadolinium contrast
++heparin-hit@@Heparin | HIT; low platelets; rash
++Protamine
++blood-product@@Blood product | hives; fever; angioedema / anaphylaxis
++ace-inhibitor@@ACE inhibitor | cough; angioedema
++statin@@Statin | muscle pain
++Ondansetron | headache; QT prolongation; rash
+metoclopramide-or-prochlorperazine@@Metoclopramide / prochlorperazine | dystonia; restlessness
++Promethazine
++antiseizure-drug@@Antiseizure drug | rash; severe skin reaction (SJS)
++Corticosteroid
++Insulin
+egg@@Egg
+soy@@Soy
+peanut-or-tree-nut@@Peanut / tree nut
+shellfish-or-fish@@Shellfish / fish
++Milk
++Gluten or wheat
++alpha-gal@@Red meat (alpha-gal)
++gelatin@@Gelatin
++latex-cross-foods@@Banana, avocado, kiwi (latex cross-reaction)
++bee-or-wasp@@Bee / wasp sting
++pollen-dust-pets@@Pollen, dust, pets | seasonal; hives; wheeze
++Suture or skin glue`); b.chips.push(other); ADD('allergy', `other-allergy-2@@Another allergy
++other-allergy-3@@Third other allergy`); }
+  ADD('airway', `known-difficult-airway@@Known difficult airway | mask; DL; VL; awake fiberoptic; airway letter`);
+  ADD('cardiac', `recent-mi-or-stent@@Recent MI or stent | MI <60 days; stent <6 months; on dual antiplatelet`);
+  ADD('endo', `isolation@@Isolation precautions | MRSA; C. diff; TB / airborne; COVID / flu
++adrenal-insufficiency@@Adrenal insufficiency`);
+  ADD('prior', `difficult-iv@@Difficult IV access | ultrasound; prior central line
+declines-blood@@Declines blood products | albumin OK; cell saver OK
+code-status-limits@@DNR or code status limits | suspended for surgery; limited; to discuss
++awareness@@Awareness under anesthesia
++delayed-emergence@@Delayed emergence
++prior-icu-or-intubated@@Prior unplanned ICU or prolonged intubation`);
+  const PIV = '20 g; 18 g; 22 g; 16 g; L hand; R hand; L forearm; R forearm; L AC; R AC; ultrasound';
+  OPT('v', '1-piv', PIV); OPT('v', '2-piv', '18 g; 20 g; 16 g; ultrasound'); OPT('v', 'large-bore-piv', '16 g; 14 g; 18 g; RIC line'); OPT('v', 'a-line', 'L radial; R radial; brachial; femoral; ultrasound'); OPT('v', 'central-line', 'R IJ; L IJ; subclavian; femoral; triple lumen; introducer (MAC / Cordis); dialysis catheter');
+  ADD('v', `+iv-in-place@@IV already in place | working; saline lock; replace if poor flow
++Port accessed
++PICC in place
++PA catheter
++Intraosseous access
++Fluid warmer
++Rapid infuser in room
++blood-tubing@@Blood tubing primed`);
+  ADD('p', `+Axillary roll
++Bean bag
++Chest rolls
++Jackson table
++Wilson frame
++Head pins (Mayfield)
++prone-pillow@@Prone pillow with mirror
++Gel headrest or donut
++eyes-taped@@Eyes taped + goggles
++Pressure points padded
++Heels floated, pillow under knees
++Safety strap
++Stirrups | candy cane; yellow fin; boot
++fracture-table@@Fracture / Hana table
++Left uterine displacement
++table-turned@@Table turned | 90°; 180°
++Forced-air warmer | upper body; lower body; underbody
++Clindamycin | 900 mg
++Ceftriaxone | 1 g; 2 g
++Cefoxitin | 2 g
++Ertapenem | 1 g
++ampicillin-sulbactam@@Ampicillin-sulbactam | 3 g
++gentamicin@@Gentamicin | 5 mg/kg
++acetaminophen-preop@@Acetaminophen pre-op | 1 g PO; 1 g IV
++Celecoxib | 200 mg; 400 mg
++Gabapentin | 300 mg
++Famotidine | 20 mg IV
++Metoclopramide | 10 mg IV
++sodium-citrate@@Sodium citrate | 30 mL PO
++glycopyrrolate-premed@@Glycopyrrolate | 0.2 mg
++Dexmedetomidine IN (child)
++Site and side marked, time-out done before block`);
+  OPT('m', 'twitch-monitor', 'ulnar nerve; facial nerve; posterior tibial nerve; quantitative'); OPT('m', 'a-line', 'L radial; R radial; femoral'); OPT('m', 'temp-probe', 'esophageal; nasopharyngeal; bladder; axillary; skin'); OPT('m', 'nerve-monitoring', 'EMG; facial nerve; BAER; EEG');
+  ADD('m', `+standard-asa@@Standard ASA monitors
++nibp-site@@NIBP | L arm; R arm; leg; forearm; every 3 min; every 1 min for induction
++processed-eeg@@Processed EEG (SedLine)
++TEE
++Precordial Doppler
++Cerebral oximetry (NIRS)
++CVP
++pa-catheter-monitor@@PA catheter + cardiac output
++Pulse pressure variation
++ICP monitor
++Fetal heart monitoring
++ABG | baseline; hourly; after blood loss
++TEG or ROTEM
++ACT
++Hourly urine output
++Capnography on nasal cannula`);
+  ADD('i', `+preoxygenate@@Preoxygenate | end-tidal O2 ≥0.9; head up; CPAP
++Modified RSI
++Cricoid pressure
++apneic-oxygenation@@Apneic oxygenation | nasal cannula; high flow
++Combined inhaled + IV induction
++Awake or sedated induction
++Vecuronium # 0.1 mg/kg r1 iw
++Cisatracurium # 0.15,0.2 mg/kg r1 iw
++Methohexital # 0.75,1 mg/kg r5
++Midazolam | 1 mg; 2 mg
++Hydromorphone | 0.2 mg; 0.5 mg; 1 mg
++dexmedetomidine-load@@Dexmedetomidine load | 0.5 mcg/kg over 10 min; 1 mcg/kg over 10 min
++Remifentanil for intubation
++phenylephrine-bolus@@Phenylephrine | 50 mcg; 100 mcg
++ephedrine-bolus@@Ephedrine | 5 mg; 10 mg
++Glycopyrrolate | 0.2 mg`);
+  OPT('a', 'lma', '2; 2.5; i-gel; Supreme; ProSeal; flexible; intubating'); OPT('a', 'ett', '8.5; 5.0; 5.5; cuffed; uncuffed'); OPT('a', 'double-lumen-tube', 'left; right; 35 Fr; 37 Fr; 39 Fr; 41 Fr');
+  ADD('a', `+Mask only | OPA; NPA; two-hand; head strap
++OPA | 80 mm; 90 mm; 100 mm
++NPA | 28 Fr; 30 Fr; 32 Fr
++blade@@Blade | Mac 3; Mac 4; Miller 2; Miller 3; Miller 1
++vl-device@@Video laryngoscope | GlideScope; McGrath; C-MAC; hyperangulated
++flexible-scope@@Flexible scope intubation | oral; nasal; through LMA; awake; asleep
++Stylet
++Bougie
++reinforced-ett@@Reinforced ETT | 6.5; 7.0; 7.5; 8.0
++laser-ett@@Laser ETT | 5.0; 6.0
++bronchial-blocker@@Bronchial blocker | left; right; through 8.0 ETT
++small-cuffed-ett@@Pediatric cuffed ETT | 3.0; 3.5; 4.0; 4.5; 5.0; 5.5; 6.0
++secure-at@@Secure at lip | 20 cm; 21 cm; 22 cm; 23 cm; 24 cm
++tape-side@@Tape ETT | left; right; midline
++Throat pack
++existing-trach@@Existing tracheostomy | cuffed; uncuffed; change to cuffed
++face-mask-o2@@Face mask oxygen with EtCO2
++High-flow nasal oxygen
++Jet ventilation
++Shared airway with surgeon
++difficult-airway-cart@@Difficult airway cart in room`);
+  ADD('m2', `+n2o@@N2O | 50%; 70%
++air-o2@@Air + O2 | FiO2 30%; FiO2 40%; FiO2 50%; FiO2 100%
++mac-goal@@Volatile target | 0.5 MAC; 0.7 MAC; 1.0 MAC
++volume-control@@Volume control | 6–8 mL/kg ideal weight; PEEP 5
++Pressure control
++pc-vg@@Pressure control, volume guaranteed
++Pressure support
++one-lung-ventilation@@One-lung ventilation | 4–6 mL/kg ideal weight; PEEP 5
++Recruitment maneuvers
++map-goal@@MAP goal | ≥65; ≥75; ≥85; within 20% of baseline
++Fentanyl boluses
++hydromorphone-intraop@@Hydromorphone | 0.2–0.5 mg
++sufentanil@@Sufentanil infusion
++ketamine-infusion@@Ketamine infusion | 0.1–0.3 mg/kg/h
++lidocaine-infusion@@Lidocaine infusion | ≤1.5 mg/kg/h, ideal weight
++Magnesium
++phenylephrine-infusion@@Phenylephrine infusion
++norepinephrine-infusion@@Norepinephrine infusion
++Vasopressin
++Epinephrine infusion
++Nicardipine infusion
++Clevidipine infusion
++esmolol-intraop@@Esmolol
++Nitroglycerin infusion
++paralytic-infusion@@Paralytic infusion | rocuronium; cisatracurium
++LR
++Normal saline
++Plasma-Lyte
++albumin@@Albumin 5% | 250 mL; 500 mL
++blood-products@@Blood products | PRBC; FFP; platelets; cryo
++Restrictive fluids
++redose-antibiotic@@Redose antibiotic | cefazolin every 4 h; after 1,500 mL blood loss
++Heparin per surgeon
++Oxytocin per OB
++tourniquet@@Tourniquet time tracked`);
+  ADD('e', `+tof-before-extubation@@TOF ratio ≥0.9 before extubation
++Lidocaine IV for cough
++Suction stomach and pharynx
++Cuff leak check
++extubate-to@@Extubate to | face mask; CPAP; high-flow nasal oxygen
++Extubate over exchange catheter
++Transport with O2 and monitor
++metoclopramide-end@@Metoclopramide | 10 mg
++haloperidol@@Haloperidol | 1 mg
++Labetalol or esmolol ready
++Bite block
++NPA for emergence`);
+  ADD('post', `+PACU
++step-down@@Step-down
++pca@@PCA | hydromorphone; morphine
++Epidural infusion
++Nerve catheter infusion
++fentanyl-pacu@@Fentanyl in PACU | 25–50 mcg
++hydromorphone-pacu@@Hydromorphone in PACU | 0.2–0.4 mg
++oxycodone@@Oxycodone PO | 5 mg; 10 mg
++meperidine@@Meperidine for shivering | 12.5 mg
++Rescue antiemetic, different class
++CPAP in PACU
++Stay intubated to ICU
++cxr@@Chest X-ray
++Repeat labs | Hgb; ABG; BMP; coags`);
+  window.LINKS.push(['prior:emergence-delirium', 'e:dexmedetomidine'], ['consid:smooth-wake-up', 'e:dexmedetomidine e:smooth-awake-extubation'], ['airway:known-difficult-airway', 'a:difficult-airway-cart a:vl-first'], ['prior:declines-blood', 'ask:transfusion-trigger v:cell-saver'], ['cardiac:recent-mi-or-stent', 'm:5-lead m:a-line ask:repeat-ekg-or-labs']);
+}
+/* Reactions offered for any allergy without its own list */
+window.REACT = ['angioedema / anaphylaxis', 'hives', 'rash', 'itching', 'wheeze', 'low BP', 'GI upset', 'reaction unknown'];
+/* Chart red flags, asked first. 1 = also printed on a Red flags line */
+window.FLAGS = [['airway', 'known-difficult-airway', 1], ['prior', 'malignant-hyperthermia', 1], ['prior', 'pseudocholinesterase-deficiency', 1], ['gi', 'full-stomach', 1], ['gi', 'glp-1'], ['gi', 'gerd'], ['endo', 'anticoagulant', 1], ['endo', 'bleeding-disorder', 1], ['cardiac', 'recent-mi-or-stent', 1], ['cardiac', 'heart-failure'], ['cardiac', 'aortic-stenosis', 1], ['cardiac', 'pulmonary-htn', 1], ['cardiac', 'pacemaker-icd', 1], ['pulm', 'osa'], ['pulm', 'home-o2', 1], ['pulm', 'recent-uri'], ['endo', 'ckd'], ['endo', 'type-1-dm'], ['endo', 'chronic-steroids'], ['endo', 'pregnant', 1], ['neuro', 'neuromuscular-disease', 1], ['neuro', 'seizures'], ['neuro', 'stroke-tia'], ['neuro', 'c-spine-disease'], ['neuro', 'chronic-pain'], ['prior', 'ponv-motion-sickness'], ['prior', 'difficult-iv', 1], ['prior', 'declines-blood', 1], ['prior', 'code-status-limits', 1], ['endo', 'isolation', 1]];
+window.POSNS = { 'Supine': 'Supine|Supine, arms out|Supine, arms tucked|Supine, one arm tucked|Supine, left tilt|Supine, head up|Supine, neck extended|Supine, bump under hip|Supine, split leg|Supine, frog leg|Supine, hand table|Supine, fracture / Hana table|Ramped', 'Tilted': 'Trendelenburg|Steep Trendelenburg|Reverse Trendelenburg', 'Lithotomy': 'Lithotomy|Low lithotomy|High lithotomy|Lithotomy, Trendelenburg|Lithotomy, arms tucked', 'Prone': 'Prone|Prone, chest rolls|Prone, Jackson table|Prone, Wilson frame|Prone, head pins|Prone, jackknife|Prone, knee-chest', 'Lateral': 'Lateral|Left lateral|Right lateral|Lateral, flexed table|Lateral, bean bag|Lateral, park bench|Semi-prone (Sims)', 'Sitting': 'Beach chair|Sitting|Sitting, head pins|Semi-Fowler|Dental or procedure chair|Stretcher, head up' };
+window.NPOS = ['Since midnight', 'Solids >8 h, clears >2 h', 'Light meal >6 h', 'Solids <8 h', 'Clears within 2 h', 'Not NPO, emergency', 'On tube feeds, held', 'Confirm DOS'];
+
+/* Pre-anesthesia physical exam. The first choice in each list is the reassuring one; the third item is a short name for the sheet */
+window.EXAM = [['mp', 'Mallampati', 'Mallampati', ['I', 'II', 'III', 'IV', 'Unable to assess']], ['tmd', 'Thyromental distance', 'TMD', ['≥3 fingerbreadths', '2–3 fingerbreadths', '<2 fingerbreadths']], ['mo', 'Mouth opening', 'Mouth opening', ['≥3 fingerbreadths', '2–3 fingerbreadths', '<2 fingerbreadths']], ['rom', 'Neck range of motion', 'Neck ROM', ['Full', 'Limited extension', 'Limited flexion', 'Limited rotation', 'Limited in all directions', 'In a collar', 'Fused or fixed']], ['ulb', 'Upper lip bite', 'Lip bite class', ['I', 'II', 'III']], ['dent', 'Dentition', 'Dentition', ['Intact', 'Loose teeth', 'Missing teeth', 'Chipped or broken teeth', 'Poor dentition', 'Caps, crowns or veneers', 'Upper dentures', 'Lower dentures', 'Full dentures', 'Edentulous', 'Braces or retainer', 'Protruding incisors']], ['neck', 'Neck size', 'Neck', ['Normal', 'Thick, 16 to 17 in', 'Thick, over 17 in', 'Mass or goiter', 'Prior surgery or radiation']], ['jaw', 'Jaw and face', 'Jaw', ['Normal', 'Small or receding jaw', 'Large tongue', 'Limited jaw protrusion', 'Facial deformity']], ['heart', 'Heart', 'Heart', ['Regular rate and rhythm, no murmur', 'Irregular rhythm', 'Murmur', 'Tachycardic', 'Bradycardic', 'Paced']], ['lung', 'Lungs', 'Lungs', ['Clear bilaterally', 'Wheezes', 'Crackles', 'Rhonchi', 'Diminished', 'On oxygen']]];
+window.AWP = { 'Laryngoscopy': ['DL', 'DL, Mac 3', 'DL, Mac 4', 'DL, Miller 2', 'DL + bougie', 'VL', 'VL, Mac blade', 'VL, hyperangulated + stylet', 'VL + bougie'], 'Supraglottic': ['LMA', 'LMA, second generation', 'Intubate through LMA'], 'Awake or flexible': ['Awake flexible scope', 'Awake VL', 'Asleep flexible scope'], 'Other': ['Natural airway, nasal cannula', 'Two-hand mask + OPA', 'Wake the patient', 'Front-of-neck access'], '': ['None'] };
+window.EXAMSRC = ['Prior anesthesia record', 'Pre-op clinic visit', 'Day of surgery'];

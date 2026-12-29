@@ -9,7 +9,7 @@ with sync_playwright() as p:
     b=(p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']) if EN=='chromium' else p.webkit.launch())
     pg=b.new_context(viewport={'width':W,'height':844}).new_page();er=[];pg.on('pageerror',lambda e:er.append(str(e)));J=pg.evaluate;CS='__map.S.days[__map.S.cur].cases'
     pg.goto(F);pg.wait_for_timeout(300);pg.click('[data-a=fresh]');pg.click('[data-a=agree]');pg.wait_for_timeout(100)
-    ok('add case in the header',pg.locator('.hd [data-a=addcase]').inner_text()=='+ Add case');ok('add case at the bottom',pg.locator('.quick [data-a=addcase]').inner_text()=='+ Add another case')
+    ok('add case in the header',pg.locator('.hd [data-a=addcase]').inner_text()=='+ Add case');ok('add case at the bottom',pg.locator('.start [data-a=addcase]').inner_text()=='+ Add another case')
     if not J("document.querySelector('.dayc').open"):pg.click('.dayc summary')
     ok('choices 1 to 10',J("[...document.querySelectorAll('#ncase option')].map(o=>o.value).join()")=='1,2,3,4,5,6,7,8,9,10')
     pg.fill('#df-surg','Rivera') if pg.locator('#df-surg').count() else None
@@ -25,7 +25,7 @@ with sync_playwright() as p:
     ok('no overlap filled',not J(OVER),J(OVER)[:4])
     sd=pg.locator(f'[data-a^="rside:{ids[2]}"]');ok('side offered',sd.count()>=2);sd.first.click();ok('side saved',J(CS+'[2].f.side')!='')
     pg.fill(f'#rc-{ids[0]}-surg','Lee');ok('row to form',pg.input_value('#cf-surg')=='Lee');pg.fill('#cf-surg','Park');ok('form to row',pg.input_value(f'#rc-{ids[0]}-surg')=='Park')
-    pg.fill(f'#rc-{ids[0]}-start','10:30');pg.fill(f'#rc-{ids[1]}-start','07:30');pg.press(f'#rc-{ids[1]}-start','Tab');pg.click('#df-goal') ;pg.wait_for_timeout(250);ok('rows sort by start',J("document.querySelector('.crow input').value")==r[1][0],J("document.querySelector('.crow input').value"));ok('focus kept on the next box',J("document.activeElement.id")=='df-goal',J("document.activeElement.id"))
+    pg.select_option(f'#rc-{ids[0]}-start-h','10');pg.select_option(f'#rc-{ids[0]}-start-m','30');pg.select_option(f'#rc-{ids[1]}-start-h','07');pg.select_option(f'#rc-{ids[1]}-start-m','30');pg.click('#df-goal') ;pg.wait_for_timeout(250);ok('rows sort by start',J("document.querySelector('.crow input').value")==r[1][0],J("document.querySelector('.crow input').value"));ok('focus kept on the next box',J("document.activeElement.id")=='df-goal',J("document.activeElement.id"))
     # replace a procedure: the default plan follows, own edits stay
     pick(1,'cystoscopy');q=J(CS+'[1]');ok('plan follows the new procedure','ystosc' in q['f']['proc'] and q['f']['cat']=='Urology',q['f'])
     # typed as is

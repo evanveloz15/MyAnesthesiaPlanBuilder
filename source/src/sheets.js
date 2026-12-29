@@ -7,7 +7,7 @@ const GL = '\ue000'; for (const f of ['C', 'CB']) F[f].w[GL] = F[f].w[' '];
 const clean = s => [...String(s ?? '').replaceAll(GL, ' ').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g, ' ')].map(ch => F.C.w[ch] != null ? ch : ch === '\u2009' || ch === '\u202f' ? ' ' : '?').join('');
 const tw = (s, f, z) => { let n = 0; for (const ch of s) n += F[f].w[ch] ?? 600; return n * z / 1000; };
 /* A number never separates from its unit at the end of a line */
-const glue = s => clean(s).replace(/(\d) (?=(?:mg|mcg|g|kg|units?|U|mL|L|cm|mmHg|min)\b)/g, '$1' + GL).replace(/(mg\/kg) = (?=\d)/g, `$1${GL}=${GL}`);
+const glue = s => clean(s).replace(/± /g, '±' + GL).replace(/(\d) (?=(?:mg|mcg|g|kg|units?|U|mL|L|cm|mmHg|min)\b)/g, '$1' + GL).replace(/(mg\/kg) = (?=\d)/g, `$1${GL}=${GL}`);
 const wrap = (s, w, f, z) => {
   const out = []; let cur = '';
   for (let word of glue(s).split(/ +/)) {
@@ -56,7 +56,7 @@ function panel(c, s, mine, room, mode, one) {
     const al = c.allergy, lab = al.head.toUpperCase(), lw = tw(clean(lab), 'CB', s * .9) + 8, ls = al.l.length ? rwrap([[al.l.join(' · '), !al.none]], PW - lw - 8, s) : [[]], h = ls.length * lh + 3.4, hot = al.l.length && !al.none; gap(2.2);
     add(h, (x, y) => [R(x, y, lw, h, hot ? DARK : GREY), R(x, y, PW, h, null, DARK, hot ? 1.5 : .6), T(x + 4, y + s * 1.12 + .6, lab, s * .9, 'CB', hot ? '#ffffff' : '#000000'), ...ls.flatMap((q, i) => rdraw(q, x + lw + 4, y + s * 1.12 + .6 + lh * i, s))]);
   }
-  if (c.writein.length) { gap(s * .35); add(s * 1.35 + 3, (x, y) => { const cw = PW / c.writein.length; return c.writein.flatMap((t, i) => { const a = x + 1 + cw * i, l = t.l || t, e = tw(clean(l), 'C', s * .95); return [T(a, y + s + 1, l, s * .95), ...(t.v ? [T(a + e + 3, y + s + 1, t.v, s * .95, 'CB')] : [L(a + e + 2, y + s + 2.4, x + cw * (i + 1) - 4, y + s + 2.4, '#444444', .5)])]; }); }); }
+  if (c.writein.length) { gap(s * .35); add(s * 1.35 + 3, (x, y) => { const cw = PW / c.writein.length; return c.writein.flatMap((t, i) => { const a = x + 1 + cw * i, l = t.l || t, e = tw(clean(l), 'C', s * .95); return [T(a, y + s + 1, l, s * .95), ...(t.v ? (() => { let z = s * .95; const room = cw - e - 7; while (z > 4.4 && tw(clean(t.v), 'CB', z) > room) z -= .1; return [T(a + e + 3, y + s + 1, t.v, z, 'CB')]; })() : [L(a + e + 2, y + s + 2.4, x + cw * (i + 1) - 4, y + s + 2.4, '#444444', .5)])]; }); }); }
   const bar = (t, big, tag) => { gap(s * (big ? .34 : .28)); const z = s * .95, ls = wrap(t, PW - 6, 'CB', z), h = s * 1.14 * ls.length + (big ? 3 : 2.2); add(h, (x, y) => [R(x, y, PW, h, big ? DARK : GREY), ...ls.map((q, i) => T(x + 3, y + s * (.98 + 1.14 * i) + (big ? .2 : -.2), q, z, 'CB', big ? '#ffffff' : '#000000')), ...(tag && tw(clean(t + tag), 'CB', z) < PW - 24 ? [T(x + PW - 4, y + s * .98 + .2, tag, z, 'CB', '#ffffff', 'r')] : [])], { bar: 1 }); gap(s * .14); };
   const rows = sec => {
     const plan = sec.g === 'plan', kw = plan ? s * 4.1 : s * 4.6, use = sec.rows.filter(r => r.l.length || room); let first = 1;
@@ -135,7 +135,7 @@ function daySheet(d, { mine, room }) {
   const n = d.cases.length, per = 3, pages = [], sizes = []; let front = false; const f0 = dayFit(d.cases, mine, room), f1 = WEB && dayFit(d.cases, mine, room, 1), Q = f1 && f1.mode === 'split' && (f1.s >= 7.95 || f1.s >= f0.s - .15) && f1.one >= f0.one, fit = Q ? f1 : f0, { s, mode, one } = fit;
   for (let i = 0; i < n; i += per) {
     const cs = d.cases.slice(i, i + per), ops = []; let qr = WEB && mode !== 'C' && (Q || cs.length < 3); sizes.push(s);
-    topline(`${d.date ? d.date + ' · ' : ''}${d.crew}${d.crew ? ' · ' : ''}${n > 1 ? cs.length > 1 ? `cases ${cs[0].n}–${cs[cs.length - 1].n} of ${n}` : `case ${cs[0].n} of ${n}` : 'case 1 of 1'}`, mine && d.goal ? 'Objective: ' + d.goal : '', ops);
+    topline(`${d.date ? d.date + ' · ' : ''}${d.crew}${d.crew ? ' · ' : ''}${n > 1 ? cs.length > 1 ? `cases ${cs[0].n}–${cs[cs.length - 1].n} of ${n}` : `case ${cs[0].n} of ${n}` : 'case 1 of 1'}`, mine && d.goal ? 'Learning goal: ' + d.goal : '', ops);
     cs.forEach((c, j) => { const cutq = qr && j === 2 ? QB : 0, p = mode === 'C' ? panel(c, s, mine, room, 'C', 0) : pickUp0(c, s, mine, room, one, fit.free + cutq); if (mode === 'C') flow(p.top, PX(j), ops); else { half(p.top, PX(j), halves[0], ops); half(p.bot, PX(j), [halves[1][0], halves[1][1] - cutq], ops, 1); } });
     // free panels: the day map, then a trimmed drug reference if it fits (saves the second page), then ruled notes
     let slots = []; for (let j = cs.length; j < 3; j++) for (const [a, b] of halves) slots.push([PX(j), a, b]);
@@ -195,7 +195,7 @@ function refPage(d, peds) {
 /* ---------- Case Plan sheet: portrait, one page per case ---------- */
 const LX0 = 22, LX1 = 295, RX0 = 305, RX1 = 590, HB = 12, GP = 4, PH = 792;
 const HDR = [[64, [[23, 336, 'PROCEDURE', 'proc'], [341, 393, 'OR #', 'room'], [398, 506, null, 'surg'], [511, 586, null, 'start']]],
-  [82, [[23, 63, null, 'age'], [68, 103, null, 'sex'], [108, 186, 'WT/HT', 'wtht'], [191, 228, 'BMI', 'bmi'], [233, 313, null, 'asa'], [318, 387, null, 'npo'], [392, 489, null, 'block'], [494, 586, null, 'pos']]],
+  [82, [[23, 63, null, 'age'], [68, 103, null, 'sex'], [108, 218, 'WT/HT', 'wtht'], [222, 257, 'BMI', 'bmi'], [261, 333, null, 'asa'], [337, 393, null, 'npo'], [397, 489, null, 'block'], [494, 586, null, 'pos']]],
   [100, [[23, 75, 'HR'], [80, 149, 'BP'], [154, 205, 'SPO2'], [210, 257, 'RR'], [262, 313, 'TEMP'], [318, 404, null, 'hgb'], [409, 484, null, 'cr'], [489, 586, 'ABL']]]];
 function frame(x0, x1, y0, y1, title, hint) {
   let z = 5.8; const tz = Math.min(8, 8 * (x1 - x0 - 10) / tw(clean(title), 'CB', 8)); const roomFor = x1 - x0 - 14 - tw(clean(title), 'CB', tz); while (z > 4 && tw(clean(hint), 'C', z) > roomFor) z -= .1;
@@ -225,7 +225,7 @@ function casePage(c, d, z, showRoom) {
   ops.push(T(22, 34, 'CASE PLAN', 15, 'CB', INK), T(122, 34, 'Case #', 12, 'CB', INK), T(204, 34, 'of', 12, 'CB', INK), R(168, 19, 30, 20, null, MID, .8), R(220, 19, 30, 20, null, MID, .8), T(183, 33.5, String(c.n), 11, 'C', '#000000', 'c'), T(235, 33.5, String(d.cases.length), 11, 'C', '#000000', 'c'),
     T(404, 30, 'DATE', 6.3, 'C', MID), L(424, 32, 470, 32, MID, .5), T(428, 29.5, d.date, z), T(476, 25.5, 'Preparation aid for clinician use. Verify doses.', 5, 'C', MID), T(476, 31.5, 'Not an order or medical record. De-identified.', 5, 'C', MID), L(22, 46, 590, 46, INK, 1.2));
   for (const [y, cells] of HDR) for (const [x0, x1, lab, k] of cells) {
-    const t = lab || (c.hl[k] || k).toUpperCase(), lw = tw(clean(t), 'C', 6.3), val = clean(c.h[k] || ''); let q = z; while (q > 3.5 && tw(val, 'C', q) > x1 - x0 - lw - 4) q -= .1;
+    const t = lab || (c.hl[k] || k).toUpperCase(), lw = tw(clean(t), 'C', 6.3), room = x1 - x0 - lw - 4; let val = clean(c.h[k] || ''), q = z; while (q > 4.6 && tw(val, 'C', q) > room) q -= .1; while (val.length > 2 && tw(val, 'C', q) > room) val = val.replace(/.…?$/, '…');
     ops.push(T(x0, y, t, 6.3, 'C', MID), L(x0 + lw + 2, y + 2, x1, y + 2, MID, .5), ...(val ? [T(x0 + lw + 4, y - 1.6 + (z - q) * .2, val, q)] : []));
   }
   if (!c.noBig) ops.push(...frame(LX0, RX1, COM[0], COM[1], 'PATIENT SUMMARY', 'age, sex, procedure, pertinent history'), ...comL.map((q, i) => T(LX0 + 4, COM[0] + HB + z + 1.2 + ld(z) * i, q, z)));

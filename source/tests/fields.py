@@ -18,6 +18,7 @@ with sync_playwright() as p:
             s='#'+re.sub(r'([:.])',r'\\\1',i)
             if not i or not pg.locator(s).count(): continue
             tag=J("i=>{const e=document.getElementById(i);return e.tagName+':'+(e.type||'')}",i)
+            if J("i=>document.getElementById(i).readOnly===true",i): continue
             if tag.startswith('SELECT'):
                 for v in J("i=>[...document.getElementById(i).options].map(o=>o.value)",i):
                     if pg.locator(s).count(): pg.select_option(s,v);n+=1
