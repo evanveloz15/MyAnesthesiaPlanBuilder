@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 import json,datetime
 ok=lambda n,c,x='':print(('PASS ' if c else 'FAIL ')+n,x if not c else '')
-F='file:///home/claude/map/dist/site/index.html';K='my-anesthesia-plan.v1'
+F='http://127.0.0.1:8123/dist/site/index.html';K='my-anesthesia-plan.v1'
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     cx=b.new_context(viewport={'width':390,'height':844});pg=cx.new_page();er=[];req=[];pg.on('pageerror',lambda e:er.append(str(e)));pg.on('console',lambda m:er.append(m.text) if m.type=='error' and 'manifest' not in m.text and 'file:' not in m.text else None);pg.on('request',lambda r:req.append(r.url));J=pg.evaluate;C='__map.S.days[__map.S.cur].cases[0]'
@@ -45,7 +45,7 @@ with sync_playwright() as p:
     # feedback
     pg.click('footer [data-a=feedback]');pg.fill('#fbt','Dose wrong for MRN 1234567');J("()=>{window.open=u=>{window.__u=u}}");pg.click('[data-a=fbsend]');u=J('__u');ok('feedback opens a prefilled report',u.startswith('https://github.com/evanveloz15/MyAnesthesiaPlanBuilder/issues/new?template=clinical-error.yml') and '1234567' not in u,u)
     # nothing leaves
-    blocked=J("fetch('https://example.com/x').then(()=>'sent').catch(()=>'blocked')");ok('browser blocks sending',blocked=='blocked');ok('no outside requests',all(r.startswith(('file:','data:','blob:')) or 'example.com' in r for r in req),[r for r in req if r.startswith('http')]);ok('errors',not [e for e in er if 'example.com' not in e and 'Content Security' not in e and 'ERR_FILE' not in e],er[:4]);cx.close()
+    blocked=J("fetch('https://example.com/x').then(()=>'sent').catch(()=>'blocked')");ok('browser blocks sending',blocked=='blocked');req=[r for r in req if not r.startswith('http://127.0.0.1:8123/')];ok('no outside requests',all(r.startswith(('file:','data:','blob:')) or 'example.com' in r for r in req),[r for r in req if r.startswith('http')]);ok('errors',not [e for e in er if 'example.com' not in e and 'Content Security' not in e and 'ERR_FILE' not in e],er[:4]);cx.close()
     # someone with older plans is asked, never erased silently (needs: python3 -m http.server 8123 in the map folder)
     H='http://127.0.0.1:8123/dist/site/';cx=b.new_context();q=cx.new_page();q.goto(H+'manifest.webmanifest')
     q.evaluate("""k=>{localStorage.setItem('map-terms','2026-12-28');localStorage.setItem(k,JSON.stringify({days:{a1:{ts:5,f:{date:'2026-01-05'},cases:[{id:'c1',f:{proc:'TURP',age:'70',sex:'M'},wb:'a',st:'',v:{pulm:{t:'old text',c:{}}}}]}},cur:'a1',tpls:{},active:'shared'}))}""",K);q.goto(H+'index.html#new');q.wait_for_timeout(400);ok('asks about old plans','1 past plan' in q.inner_text('#dbody'),q.inner_text('#dbody')[:100]);ok('not erased yet','old text' in q.evaluate("JSON.stringify(__map.S.days)"));q.click('[data-a=oldkeep]');q.reload();q.wait_for_timeout(300);ok('kept when told to','old text' in q.evaluate("JSON.stringify(__map.S.days)"))

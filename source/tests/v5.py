@@ -3,7 +3,7 @@ import sys
 from playwright.sync_api import sync_playwright
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _agree
 ok=lambda n,c,x='':print(('PASS ' if c else 'FAIL ')+n,x if not c else '')
-U='file:///home/claude/map/dist/site/index.html#new';OLD=sys.argv[1] if len(sys.argv)>1 else ''
+U='http://127.0.0.1:8123/dist/site/index.html#new';OLD=sys.argv[1] if len(sys.argv)>1 else ''
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     # a plan and a customized template made in version 4, opened in version 5
