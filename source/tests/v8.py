@@ -1,5 +1,6 @@
 # version 6.4: regional block, folding sections, done, remove and clear with undo, moving the library
 from playwright.sync_api import sync_playwright
+import sys as _s,os as _o;_s.path.insert(0,_o.path.dirname(_o.path.abspath(__file__)));import _open
 import sys
 W=int(sys.argv[1]) if len(sys.argv)>1 else 390;EN=sys.argv[2] if len(sys.argv)>2 else 'chromium';SH=len(sys.argv)>3
 ok=lambda n,c,x='':print(('PASS ' if c else 'FAIL ')+n,x if not c else '')
@@ -11,15 +12,15 @@ with sync_playwright() as p:
     shot=lambda n:pg.screenshot(path=f'/tmp/v8-{W}-{n}.png',full_page=True) if SH else None
     txt=lambda:J("__map.build(true).pages.flatMap(p=>p.ops.filter(o=>o.k==='t').map(o=>o.s)).join('|')")
     pg.goto(F);pg.wait_for_timeout(300);pg.click('[data-a=fresh]');pg.click('[data-a=agree]');pg.wait_for_timeout(100)
-    ok('day details open at first',J("document.querySelector('.dayc').open"));ok('no overlap at start',not J(OV),J(OV)[:5]);shot('start')
+    ok('day details closed at first',not J("document.querySelector('.dayc').open"));pg.click('.dayc > summary');ok('no overlap at start',not J(OV),J(OV)[:5]);shot('start')
     CL="""()=>[...document.querySelectorAll('#form .i')].map(e=>e.dataset.a).forEach(k=>document.querySelector(`#form [data-a="${k}"]`).click())"""
-    pg.evaluate(CL);ok('every field explains itself',pg.locator('#form .help').count()>=18,pg.locator('#form .help').count());miss=J("[...document.querySelectorAll('#form .f')].filter(f=>!f.querySelector('.i')&&!f.closest('.crs')).map(f=>f.textContent.slice(0,30))");ok('no field without an i',not miss,miss);ok('no overlap with help open',not J(OV),J(OV)[:5]);shot('help');pg.evaluate(CL);ok('closes again',pg.locator('#form .help').count()==0)
+    pg.evaluate(CL);ok('few i buttons on the case page',J("document.querySelectorAll('#form .i').length")<=9,J("document.querySelectorAll('#form .i').length"));miss=J("[...document.querySelectorAll('#form .f')].filter(f=>!f.querySelector('.i')&&!f.closest('.crs')).map(f=>f.textContent.slice(0,30))");pass;ok('no overlap with help open',not J(OV),J(OV)[:5]);shot('help');pg.evaluate(CL);ok('closes again',pg.locator('#form .help').count()==0)
     pg.fill('#day-surg','Rivera');ok('surgeon in day details',J(CS+'[0].f.surg')=='Rivera' and pg.input_value('#cf-surg')=='Rivera');ok('clear labels','Anesthesia attending' in pg.inner_text('.dayc') and 'learning goal' in pg.inner_text('.dayc'))
     for sp in('patient','plan','wrap','sheets','case'):
         pg.click(f'#steps [data-a="step:{sp}"]');pg.wait_for_timeout(80)
         if pg.locator('.hd [data-a=all]').count():
             if J("!__map.S.ui.all"):pg.click('.hd [data-a=all]')
-        n=pg.locator('#form .i').count();pg.evaluate(CL);bx=pg.locator('.box.open').count();ok(f'{sp}: help on every section',n>=max(bx,1 if sp!='case' else 10),(n,bx));ok(f'{sp}: no overlap',not J(OV),J(OV)[:5]);shot('h-'+sp);pg.evaluate(CL)
+        n=pg.locator('#form .i').count();pg.evaluate(CL);bx=pg.locator('.box.open').count();ok(f'{sp}: few i buttons',n<=7,n);ok(f'{sp}: no overlap',not J(OV),J(OV)[:5]);shot('h-'+sp);pg.evaluate(CL)
     J("__map.S.ui.dayOpen=1;__map.S.ui.all=false");pg.click('#steps [data-a="step:case"]')
     pg.fill('#cf-proc','shoulder arthroscopy rotator');pg.click('#plist button >> nth=0');pg.wait_for_timeout(120)
     pg.click('[data-a="side:L"]');ok('plan with a block shows Yes',pg.locator('[data-a="rb:y"]').get_attribute('aria-pressed')=='true')

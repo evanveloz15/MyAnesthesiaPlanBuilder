@@ -1,12 +1,13 @@
 # version 6: agreement, identifiers, auto-erase, storage modes, medications, calculators, home, library, feedback, no outgoing requests
 from playwright.sync_api import sync_playwright
+import sys as _s,os as _o;_s.path.insert(0,_o.path.dirname(_o.path.abspath(__file__)));import _open
 import json,datetime
 ok=lambda n,c,x='':print(('PASS ' if c else 'FAIL ')+n,x if not c else '')
 F='http://127.0.0.1:8123/dist/site/index.html';K='my-anesthesia-plan.v1'
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     cx=b.new_context(viewport={'width':390,'height':844});pg=cx.new_page();er=[];req=[];pg.on('pageerror',lambda e:er.append(str(e)));pg.on('console',lambda m:er.append(m.text) if m.type=='error' and 'manifest' not in m.text and 'file:' not in m.text else None);pg.on('request',lambda r:req.append(r.url));J=pg.evaluate;C='__map.S.days[__map.S.cur].cases[0]'
-    pg.goto(F);pg.wait_for_timeout(300);ok('hero wording','full detailed Case Plan' in pg.inner_text('.home'));ok('navy by default',J("document.documentElement.dataset.look")=='navy')
+    pg.goto(F);pg.wait_for_timeout(300);ok('hero wording','full Case Plan for teaching' in pg.inner_text('.home'));ok('navy by default',J("document.documentElement.dataset.look")=='navy')
     pg.click('[data-a=fresh]');ok('agreement first',pg.locator('#dbody h2').inner_text()=='Before you use this tool' and not pg.locator('#dclose').is_visible());pg.keyboard.press('Escape');ok('cannot be skipped',J("document.querySelector('#dlg').open"))
     pg.click('#dbody [data-a=legal]');t=pg.inner_text('#dbody');ok('terms and privacy notice',all(x in t for x in('solely responsible','AS IS','LIMITATION','GitHub logs visitor IP','business associate','Food and Drug')) or [x for x in('solely responsible','AS IS','GitHub logs visitor IP','business associate','Food and Drug') if x not in t]==[],t[:200]);pg.click('#dbody [data-a=gate]');pg.click('[data-a=agree]');ok('then the form opens',pg.locator('#cf-proc').is_visible())
     # identifiers
@@ -43,7 +44,7 @@ with sync_playwright() as p:
     pg.click('footer [data-a=privacy]');pg.click('[data-a="privset:none"]');pg.click('#dclose');pg.click('#steps [data-a="step:case"]');pg.fill('#cf-age','44');pg.wait_for_timeout(400);ok('do not save: nothing on disk','"age":"44"' not in J(f"localStorage.getItem('{K}')") and '"age":"44"' in J(f"sessionStorage.getItem('{K}')"));pg.reload();pg.wait_for_timeout(300);ok('survives a refresh','"44"' in J("JSON.stringify(__map.S.days)"))
     pg.click('footer [data-a=privacy]');pg.click('[data-a=wipe]');pg.click('[data-a=wipe2]');ok('erase all',J("Object.values(__map.S.days).every(d=>d.cases.every(c=>!c.f.proc))") and 'Mastectomy' not in J(f"localStorage.getItem('{K}')+sessionStorage.getItem('{K}')"))
     # feedback
-    pg.click('footer [data-a=feedback]');pg.fill('#fbt','Dose wrong for MRN 1234567');J("()=>{window.open=u=>{window.__u=u}}");pg.click('[data-a=fbsend]');u=J('__u');ok('feedback opens a prefilled report',u.startswith('https://docs.google.com/forms/d/e/1FAIpQLSd9K7e_BiWY73Os2leDWKFXjMMY19teuhBbnYqAmoa5hxst4g/viewform') and 'Clinical%20content' in u and '1234567' not in u,u)
+    pg.click('footer [data-a=feedback]');pg.fill('#fbt','Dose wrong for MRN 1234567');J("()=>{window.open=u=>{window.__u=u}}");pg.click('[data-a=fbsend]');u=pg.get_attribute('#fbgo','href');ok('feedback opens a prefilled report',u.startswith('https://docs.google.com/forms/d/e/1FAIpQLSd9K7e_BiWY73Os2leDWKFXjMMY19teuhBbnYqAmoa5hxst4g/viewform') and 'Clinical%20content' in u and '1234567' not in u,u)
     # nothing leaves
     blocked=J("fetch('https://example.com/x').then(()=>'sent').catch(()=>'blocked')");ok('browser blocks sending',blocked=='blocked');req=[r for r in req if not r.startswith('http://127.0.0.1:8123/')];ok('no outside requests',all(r.startswith(('file:','data:','blob:')) or 'example.com' in r for r in req),[r for r in req if r.startswith('http')]);ok('errors',not [e for e in er if 'example.com' not in e and 'Content Security' not in e and 'ERR_FILE' not in e],er[:4]);cx.close()
     # someone with older plans is asked, never erased silently (needs: python3 -m http.server 8123 in the map folder)

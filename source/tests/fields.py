@@ -1,6 +1,6 @@
 # Every field with awkward input, every menu choice, every procedure, every default plan, every blank sheet
 from playwright.sync_api import sync_playwright
-import sys,os,re,collections;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _agree
+import sys,os,re,collections;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _agree,_open
 LAY=re.search(r'LAY=r"""(.*?)"""',open(os.path.dirname(os.path.abspath(__file__))+'/crawl.py').read(),re.S).group(1)
 W=int(sys.argv[1]) if len(sys.argv)>1 else 390;ENG=sys.argv[2] if len(sys.argv)>2 else 'webkit'
 LONG='Pneumonoultramicroscopicsilicovolcanoconiosis with a very long description that keeps going well past what fits '*3

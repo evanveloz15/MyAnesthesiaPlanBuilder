@@ -1,6 +1,7 @@
 # version 5: new wording keeps every old plan, ASA, technique, STOP-BANG, Apfel, TIVA rule, references
 import sys
 from playwright.sync_api import sync_playwright
+import sys as _s,os as _o;_s.path.insert(0,_o.path.dirname(_o.path.abspath(__file__)));import _open
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _agree
 ok=lambda n,c,x='':print(('PASS ' if c else 'FAIL ')+n,x if not c else '')
 U='http://127.0.0.1:8123/dist/site/index.html#new';OLD=sys.argv[1] if len(sys.argv)>1 else ''

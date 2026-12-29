@@ -1,5 +1,6 @@
 import sys,base64
 from playwright.sync_api import sync_playwright
+import sys as _s,os as _o;_s.path.insert(0,_o.path.dirname(_o.path.abspath(__file__)));import _open
 W=int(sys.argv[1]) if len(sys.argv)>1 else 390;ENG=sys.argv[2] if len(sys.argv)>2 else 'chromium';SH='shots' in sys.argv
 n=[0]
 def ok(l,c,x=''):

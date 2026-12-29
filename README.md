@@ -19,7 +19,7 @@ For anesthesia clinicians and supervised trainees, as an educational and case-pr
 
 ## Reporting an error
 
-Use Feedback on the site, or open an issue. Name the section and the source that supports the correction. Issues are public: do not include patient information. See `source/FEEDBACK.md` for how reports are handled.
+Use Feedback on the site. It opens a short form and needs no account. Name the section and the source that supports the correction, and do not include patient information. GitHub issues also work, but they are public. See `source/FEEDBACK.md` for how reports are handled.
 
 ## Terms
 
