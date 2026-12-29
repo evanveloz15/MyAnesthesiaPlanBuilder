@@ -53,8 +53,8 @@ function panel(c, s, mine, room, mode, one) {
     const al = c.allergy, lab = al.head.toUpperCase(), lw = tw(clean(lab), 'CB', s * .9) + 8, ls = al.l.length ? rwrap([[al.l.join(' · '), !al.none]], PW - lw - 8, s) : [[]], h = ls.length * lh + 3.4, hot = al.l.length && !al.none; gap(2.2);
     add(h, (x, y) => [R(x, y, lw, h, hot ? DARK : GREY), R(x, y, PW, h, null, DARK, hot ? 1.5 : .6), T(x + 4, y + s * 1.12 + .6, lab, s * .9, 'CB', hot ? '#ffffff' : '#000000'), ...ls.flatMap((q, i) => rdraw(q, x + lw + 4, y + s * 1.12 + .6 + lh * i, s))]);
   }
-  if (c.writein.length) { gap(s * .35); add(s * 1.35 + 3, (x, y) => { const cw = PW / c.writein.length; return c.writein.flatMap((t, i) => { const a = x + 1 + cw * i, e = tw(clean(t), 'C', s * .95); return [T(a, y + s + 1, t, s * .95), L(a + e + 2, y + s + 2.4, x + cw * (i + 1) - 4, y + s + 2.4, '#444444', .5)]; }); }); }
-  const bar = (t, big) => { gap(s * (big ? .34 : .28)); const z = s * .95, ls = wrap(t, PW - 6, 'CB', z), h = s * 1.14 * ls.length + (big ? 3 : 2.2); add(h, (x, y) => [R(x, y, PW, h, big ? DARK : GREY), ...ls.map((q, i) => T(x + 3, y + s * (.98 + 1.14 * i) + (big ? .2 : -.2), q, z, 'CB', big ? '#ffffff' : '#000000'))], { bar: 1 }); gap(s * .14); };
+  if (c.writein.length) { gap(s * .35); add(s * 1.35 + 3, (x, y) => { const cw = PW / c.writein.length; return c.writein.flatMap((t, i) => { const a = x + 1 + cw * i, l = t.l || t, e = tw(clean(l), 'C', s * .95); return [T(a, y + s + 1, l, s * .95), ...(t.v ? [T(a + e + 3, y + s + 1, t.v, s * .95, 'CB')] : [L(a + e + 2, y + s + 2.4, x + cw * (i + 1) - 4, y + s + 2.4, '#444444', .5)])]; }); }); }
+  const bar = (t, big, tag) => { gap(s * (big ? .34 : .28)); const z = s * .95, ls = wrap(t, PW - 6, 'CB', z), h = s * 1.14 * ls.length + (big ? 3 : 2.2); add(h, (x, y) => [R(x, y, PW, h, big ? DARK : GREY), ...ls.map((q, i) => T(x + 3, y + s * (.98 + 1.14 * i) + (big ? .2 : -.2), q, z, 'CB', big ? '#ffffff' : '#000000')), ...(tag && tw(clean(t + tag), 'CB', z) < PW - 24 ? [T(x + PW - 4, y + s * .98 + .2, tag, z, 'CB', '#ffffff', 'r')] : [])], { bar: 1 }); gap(s * .14); };
   const rows = sec => {
     const plan = sec.g === 'plan', kw = plan ? s * 4.1 : s * 4.6, use = sec.rows.filter(r => r.l.length || room); let first = 1;
     for (const r of use) {
@@ -78,7 +78,7 @@ function panel(c, s, mine, room, mode, one) {
   for (const q of pat) { bar(q.head, 1); rows(q); }
   const recheck = () => re.forEach(q => { bar(q.head); list(q, 1); });
   if (mode.includes('r')) recheck(); for (const q of other.filter(up)) { bar(q.head); list(q); } if (mode !== 'C') u = bot;
-  for (const q of plan) { bar(q.head, 1); rows(q); }
+  for (const q of plan) { bar(q.head, 1, c.tech); rows(q); }
   for (const q of other.filter(q => !up(q))) { bar(q.head); list(q); }
   if (!mode.includes('r')) recheck();
   for (const q of ask) { bar(q.head, 1); list(q, 1); }
@@ -118,14 +118,14 @@ function folds(ops) { for (const k of [1, 2]) { const x = PX(k) - G / 2; ops.pus
 function topline(a, b, ops) { ops.push(T(M, M + 7, a, 8, 'CB')); let z = 6.5; while (z > 4.5 && tw(clean(b), 'C', z) > W - 2 * M - tw(clean(a), 'CB', 8) - 14) z -= .1; ops.push(T(W - M, M + 7, b, z, 'C', '#000000', 'r')); }
 /* The day at a glance, for setting up the room. Only drawn when a panel is free */
 function dayMap(d, z) {
-  const bs = [], lh = z * 1.22, row = (c, i) => { const g = id => (c.secs.find(q => q.g === 'plan')?.rows.find(r => r.id === id)?.l || []).join(' · '), p = id => clean(g(id)).replace(/ => /g, ' '), it = [['Lines', p('v')], ['Airway', p('a')], ['Monitors', p('m')]].filter(r => r[1]), hd = rwrap([[(c.start || 'Case ' + c.n) + '  ' + c.proc, 1]], PW - 4, z * 1.05), ls = it.flatMap(([l, t]) => rwrap([[l + ':', 1], [t, 0]], PW - 8, z)), h = hd.length * lh * 1.05 + ls.length * lh + 6; return { h, d: (x, y) => [...(i ? [L(x, y, x + PW, y, LINE, .4)] : []), ...hd.flatMap((q, k) => rdraw(q, x + 2, y + 2 + z * 1.05 + lh * 1.05 * k, z * 1.05)), ...ls.flatMap((q, k) => rdraw(q, x + 6, y + 2 + lh * 1.05 * hd.length + z + lh * k, z))] }; };
-  bs.push({ h: z * 1.14 + 5, d: (x, y) => [R(x, y, PW, z * 1.14 + 3, DARK), T(x + 3, y + z, 'TODAY', z * .95, 'CB', '#ffffff')] }, ...d.cases.map(row)); return bs;
+  const bs = [], lh = z * 1.22, row = (c, i) => { const g = id => (c.secs.find(q => q.g === 'plan')?.rows.find(r => r.id === id)?.l || []).join(' · '), p = id => clean(g(id)).replace(/ => /g, ' '), it = [['Technique', c.tech], ['Access', p('v')], ['Airway', p('a')], ['Monitors', p('m')]].filter(r => r[1]), hd = rwrap([[(c.start || 'Case ' + c.n) + '  ' + c.proc, 1]], PW - 4, z * 1.05), ls = it.flatMap(([l, t]) => rwrap([[l + ':', 1], [t, 0]], PW - 8, z)), h = hd.length * lh * 1.05 + ls.length * lh + 6; return { h, d: (x, y) => [...(i ? [L(x, y, x + PW, y, LINE, .4)] : []), ...hd.flatMap((q, k) => rdraw(q, x + 2, y + 2 + z * 1.05 + lh * 1.05 * k, z * 1.05)), ...ls.flatMap((q, k) => rdraw(q, x + 6, y + 2 + lh * 1.05 * hd.length + z + lh * k, z))] }; };
+  bs.push({ h: z * 1.14 + 5, d: (x, y) => [R(x, y, PW, z * 1.14 + 3, DARK), T(x + 3, y + z, 'DAY OVERVIEW', z * .95, 'CB', '#ffffff')] }, ...d.cases.map(row)); return bs;
 }
 function daySheet(d, { mine, room }) {
   const n = d.cases.length, per = 3, pages = [], sizes = []; let front = false; const fit = dayFit(d.cases, mine, room), { s, mode, one } = fit;
   for (let i = 0; i < n; i += per) {
     const cs = d.cases.slice(i, i + per), ops = []; sizes.push(s);
-    topline(`${d.date} · ${d.crew}${d.crew ? ' · ' : ''}${n > 1 ? cs.length > 1 ? `cases ${cs[0].n}–${cs[cs.length - 1].n} of ${n}` : `case ${cs[0].n} of ${n}` : 'case 1 of 1'}`, mine && d.goal ? 'Goal for the day: ' + d.goal : '', ops);
+    topline(`${d.date} · ${d.crew}${d.crew ? ' · ' : ''}${n > 1 ? cs.length > 1 ? `cases ${cs[0].n}–${cs[cs.length - 1].n} of ${n}` : `case ${cs[0].n} of ${n}` : 'case 1 of 1'}`, mine && d.goal ? 'Objective: ' + d.goal : '', ops);
     cs.forEach((c, j) => { const p = mode === 'C' ? panel(c, s, mine, room, 'C', 0) : pickUp(c, s, mine, room, one, fit.free); if (mode === 'C') flow(p.top, PX(j), ops); else { half(p.top, PX(j), halves[0], ops); half(p.bot, PX(j), halves[1], ops, 1); } });
     // free panels: the day map, then a trimmed drug reference if it fits (saves the second page), then ruled notes
     let slots = []; for (let j = cs.length; j < 3; j++) for (const [a, b] of halves) slots.push([PX(j), a, b]);
@@ -154,7 +154,7 @@ function place(bs, slots, gapH, ops) { let i = 0; const ends = slots.map(s => s[
 const refWith = (d, peds) => [...peds, ...d.ref];
 function refPage(d, peds) {
   const pw = PW, slots = [0, 1, 2].flatMap(i => halves.map(([a, b]) => [M + i * (pw + G), a, b])), ref = refWith(d, peds); let fs = 9; while (fs > 3 && !place(refBlocks(ref, fs, pw), slots, fs * .7).ok) fs -= .1;
-  const ops = []; topline(d.ref.length ? 'QUICK REFERENCE · adult' + (peds.length ? ' + child box' : '') : 'CHILD EMERGENCY DOSES', 'Typical ranges · confirm concentrations in Pyxis / pump library and staff preference', ops);
+  const ops = []; topline(d.ref.length ? 'QUICK REFERENCE · ADULT' + (peds.length ? ' + PEDIATRIC' : '') : 'PEDIATRIC EMERGENCY DOSES', 'Typical ranges · verify doses and confirm concentrations before administration', ops);
   place(refBlocks(ref, fs, pw), slots, fs * .7, ops); folds(ops); return { w: W, h: H, ops, size: fs };
 }
 
@@ -177,7 +177,7 @@ function casePage(c, d, z, showRoom) {
   const rz = 6.3, rl = 7, rcol = i => { const x0 = i ? (LX0 + RX1) / 2 + 4 : LX0 + 4, x1 = i ? RX1 - 4 : (LX0 + RX1) / 2 - 4, half = Math.ceil(d.room.length / 2); return [x0, x1, i ? d.room.slice(half) : d.room.slice(0, half)]; };
   if (showRoom && d.room.length) {
     const cols = [0, 1].map(i => { const [x0, x1, it] = rcol(i); let y = HB + rz + 1.5; const out = []; for (const [lab, det] of it) { const tx = x0 + 8.2, w = x1 - tx, lw = tw(clean(lab + '  '), 'CB', rz), words = clean(det).split(' '); let f1 = ''; while (words.length && tw(f1 + ' ' + words[0], 'C', rz) <= w - lw) f1 = (f1 + ' ' + words.shift()).trim(); const rest = words.length ? wrap(words.join(' '), w, 'C', rz) : []; out.push([x0, tx, y, lab, lw, f1, rest]); y += rl * (rest.length + 1) + .6; } return [out, y - rl + 2]; });
-    const h = Math.max(cols[0][1], cols[1][1]), y0 = yb - h; ops.push(...frame(LX0, RX1, y0, yb, 'ROOM SETUP · MSMAIDS', 'same every case · check before the patient rolls in'));
+    const h = Math.max(cols[0][1], cols[1][1]), y0 = yb - h; ops.push(...frame(LX0, RX1, y0, yb, 'ROOM SETUP · MSMAIDS', 'complete before patient arrival'));
     for (const [out] of cols) for (const [x, tx, y, lab, lw, f1, rest] of out) ops.push(R(x, y0 + y - 4.6, 5.2, 5.2, null, INK, .6), T(tx, y0 + y, lab, rz, 'CB'), T(tx + lw, y0 + y, f1, rz), ...rest.map((q, i) => T(tx, y0 + y + rl * (i + 1), q, rz)));
     yb = y0 - GP;
   }
@@ -194,16 +194,16 @@ function casePage(c, d, z, showRoom) {
     const t = lab || (c.hl[k] || k).toUpperCase(), lw = tw(clean(t), 'C', 6.3), val = clean(c.h[k] || ''); let q = z; while (q > 3.5 && tw(val, 'C', q) > x1 - x0 - lw - 4) q -= .1;
     ops.push(T(x0, y, t, 6.3, 'C', MID), L(x0 + lw + 2, y + 2, x1, y + 2, MID, .5), ...(val ? [T(x0 + lw + 4, y - 1.6 + (z - q) * .2, val, q)] : []));
   }
-  if (!c.noBig) ops.push(...frame(LX0, RX1, COM[0], COM[1], 'PATIENT SUMMARY · ONE-LINER', 'for presenting: age, sex, procedure, then every condition in one place'), ...comL.map((q, i) => T(LX0 + 4, COM[0] + HB + z + 1.2 + ld(z) * i, q, z)));
-  if (sides.L.length) ops.push(T(22, TP - 4, 'PRE-OP ASSESSMENT', 8.5, 'CB', INK)); if (sides.R.length) ops.push(T(sides.wide ? 22 : 305, TP - 4, 'ANESTHETIC PLAN' + (d.planTag ? ` (${d.planTag})` : ''), 8.5, 'CB', INK));
+  if (!c.noBig) ops.push(...frame(LX0, RX1, COM[0], COM[1], 'PATIENT SUMMARY', 'age, sex, procedure, pertinent history'), ...comL.map((q, i) => T(LX0 + 4, COM[0] + HB + z + 1.2 + ld(z) * i, q, z)));
+  if (sides.L.length) ops.push(T(22, TP - 4, 'PRE-OP ASSESSMENT', 8.5, 'CB', INK)); if (sides.R.length) ops.push(T(sides.wide ? 22 : 305, TP - 4, 'ANESTHETIC PLAN' + (d.planTag ? ` (${d.planTag})` : ''), 8.5, 'CB', INK), ...(c.tech ? [T(590, TP - 4, c.tech, 8.5, 'CB', INK, 'r')] : []));
   for (const [b, y0, y1, a, e] of bot) { ops.push(...frame(LX0, RX1, y0, y1, b.title, b.hint)); [a, e].forEach((ls, i) => ls.forEach((q, j) => ops.push(T(LX0 + 4 + i * (RX1 - LX0) / 2, y0 + HB + z + 1.2 + ld(z) * j, q, z)))); }
   return { page: { w: 612, h: PH, ops }, ok };
 }
 function caseRef(d, peds) {
   const m = 22, g = 8, w = (612 - 2 * m - 2 * g) / 3, ref = refWith(d, peds), slots = low => [0, 1, 2].map(i => [m + i * (w + g), m + 20, low]); let fs = 9, r; const low = 792 - m - 60;
   while (fs > 3 && !(r = place(refBlocks(ref, fs, w, 1), slots(low), 7)).ok) fs -= .1;
-  const ops = [T(m, m + 10, d.ref.length ? 'QUICK REFERENCE · ADULT' : 'CHILD EMERGENCY DOSES', 13, 'CB', INK), T(612 - m, m + 8, 'Standard references · confirm concentrations in Pyxis and staff preference', 7, 'C', MID, 'r')], y = Math.max(...r.ends) + 4;
-  place(refBlocks(ref, fs, w, 1), slots(low), 7, ops); ops.push(R(m, y, 612 - 2 * m, 12, BAND), R(m, y, 612 - 2 * m, 792 - m - y, null, MID, .6), T(m + 3, y + 9, 'MY NOTES · STAFF PREFERENCES', 7.5, 'CB', INK));
+  const ops = [T(m, m + 10, d.ref.length ? 'QUICK REFERENCE · ADULT' : 'PEDIATRIC EMERGENCY DOSES', 13, 'CB', INK), T(612 - m, m + 8, 'Typical ranges · verify doses and confirm concentrations before administration', 7, 'C', MID, 'r')], y = Math.max(...r.ends) + 4;
+  place(refBlocks(ref, fs, w, 1), slots(low), 7, ops); ops.push(R(m, y, 612 - 2 * m, 12, BAND), R(m, y, 612 - 2 * m, 792 - m - y, null, MID, .6), T(m + 3, y + 9, 'NOTES · ATTENDING PREFERENCES', 7.5, 'CB', INK));
   return { w: 612, h: 792, ops, size: fs };
 }
 function caseSheets(d, { mine }) {

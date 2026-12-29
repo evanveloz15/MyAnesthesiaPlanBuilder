@@ -8,5 +8,5 @@ for(const l of Object.values(w.PROCS))for(const p of l)if(p[2]&&!w.STARTERS[p[2]
 // ids used in app.js rules must exist
 const a=require('fs').readFileSync('/home/claude/map/src/app.js','utf8');for(const m of a.matchAll(/\b(?:add|has|hit|put|cut)\('([a-z0-9]+)', '([a-z0-9-]+)'/g))if(B(m[1])&&!C(m[1],m[2]))bad.push('app '+m[1]+':'+m[2]);
 // every old option still exists, so saved plans keep working (meds:nkda and meds:allergy moved to Allergies)
-const N=T;global.window={};eval(require('fs').readFileSync('/home/claude/map/keep_v3/data.js','utf8'));for(const b of window.SHARED_DEFAULT.boxes)for(const c of b.chips){const n=N.boxes.find(x=>x.id==b.id)?.chips.find(x=>x.id==c.id);if(!n&&!(b.id=='meds'&&/^(nkda|allergy)$/.test(c.id)))bad.push('lost '+b.id+':'+c.id);else if(n)for(const o of c.o)if(!n.o.includes(o))bad.push('lost pick '+b.id+':'+c.id+':'+o)}
+const N=T;global.window={};eval(require('fs').readFileSync('/home/claude/map/keep_v3/data.js','utf8'));for(const b of window.SHARED_DEFAULT.boxes)for(const c of b.chips){const n=N.boxes.find(x=>x.id==b.id)?.chips.find(x=>x.id==c.id);if(!n&&!(b.id=='meds'&&/^(nkda|allergy)$/.test(c.id)))bad.push('lost '+b.id+':'+c.id);else if(n)for(const o of c.o)if(!n.o.includes(o)&&!n.o.includes(w.REPICK[o]))bad.push('lost pick '+b.id+':'+c.id+':'+o)}
 console.log(bad.length?bad:'all links ok')

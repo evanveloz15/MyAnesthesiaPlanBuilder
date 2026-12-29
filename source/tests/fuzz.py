@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright
 import random,re,subprocess,base64,math
-U='file:///home/claude/map/dist/site/index.html'
+U='file:///home/claude/map/dist/site/index.html#new'
 norm=lambda s:re.sub(r'[\s•☐★]+','',s)
 JS_SET="""([seed,n])=>{let s=seed;const r=()=>(s=(s*16807)%2147483647)/2147483647,S=__map.S,d=S.days[S.cur],T=__map.SHARED;S.ui.room=false;d.f.date='2026-12-30';
 d.cases=Array.from({length:n},(_,i)=>{const c={id:'z'+i,wb:'aij'[Math.floor(r()*3)],st:'',f:{proc:'Procedure '+i+' with a longer name',cat:'ENT',start:(r()<.8?String(7+Math.floor(r()*9)).padStart(2,'0')+':'+(r()<.5?'00':'30'):''),age:String(Math.floor(r()*90)+1),sex:r()<.5?'M':'F',wt:String(Math.floor(r()*130)+12),ht:String(Math.floor(r()*70)+120),pos:'Supine',surg:'Dr. Test'},v:{big:{t:'Summary words '+i,c:{}}}};

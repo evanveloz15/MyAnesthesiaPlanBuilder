@@ -2,7 +2,7 @@ from playwright.sync_api import sync_playwright
 import json,sys
 ok=lambda n,c,x='':print(('PASS ' if c else 'FAIL ')+n,x if not c else '')
 with sync_playwright() as p:
-    b=p.webkit.launch();pg=b.new_page(viewport={'width':390,'height':844});er=[];pg.on('pageerror',lambda e:er.append(str(e)));pg.goto('file:///home/claude/map/dist/site/index.html');pg.wait_for_timeout(300)
+    b=p.webkit.launch();pg=b.new_page(viewport={'width':390,'height':844});er=[];pg.on('pageerror',lambda e:er.append(str(e)));pg.goto('file:///home/claude/map/dist/site/index.html#new');pg.wait_for_timeout(300)
     # every option in every box, with a note, must survive a reload exactly
     pg.evaluate("""()=>{const S=__map.S,c=S.days[S.cur].cases[0];c.f.proc='X';for(const b of __map.SHARED.boxes){c.v[b.id]={t:'typed '+b.id,c:Object.fromEntries(b.chips.map(k=>[k.id,{l:k.l,d:'n',k:k.o.slice(0,1)}]))}}}""")
     a=pg.evaluate("__map.asText(true)");pg.click('#steps [data-a="step:case"]');pg.fill('#cf-surg','Z');pg.fill('#cf-surg','');pg.wait_for_timeout(600);pg.reload();pg.wait_for_timeout(400);c=pg.evaluate("__map.asText(true)")
