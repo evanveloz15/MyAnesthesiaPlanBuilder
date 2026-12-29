@@ -1,4 +1,5 @@
 from playwright.sync_api import sync_playwright
+import sys as _s,os as _o;_s.path.insert(0,_o.path.dirname(_o.path.abspath(__file__)));import _open
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _agree
 ok=lambda n,c,x='':print(('PASS ' if c else 'FAIL ')+n,x if not c else '')
 MOCK="""(()=>{const mem=JSON.parse(sessionStorage.mem||'{}');let cb;const fire=()=>cb&&cb({docs:Object.entries(mem).map(([id,d])=>({id,exists:true,data:()=>d})),metadata:{fromCache:false}});window.__mem=mem;window.__fire=fire;

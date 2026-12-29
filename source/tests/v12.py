@@ -1,5 +1,6 @@
 import sys
 from playwright.sync_api import sync_playwright
+import sys as _s,os as _o;_s.path.insert(0,_o.path.dirname(_o.path.abspath(__file__)));import _open
 W=int(sys.argv[1]) if len(sys.argv)>1 else 390;ENG=sys.argv[2] if len(sys.argv)>2 else 'chromium';n=[0]
 def ok(l,c,x=''):
     if not c:n[0]+=1
@@ -40,7 +41,7 @@ with sync_playwright() as p:
     pg.goto(F);pg.wait_for_timeout(300);pg.click('[data-a=fresh]');pg.click('[data-a=agree]');pg.keyboard.press('Escape')
     pg.fill('#cf-proc','lap chole');pg.click('#plist button >> nth=0');pg.fill('#cf-age','58');pg.click('[data-a="sex:M"]');pg.click('[data-a="asa:III"]');pg.press('#cf-age','Tab')
     pg.click('#steps [data-a="step:patient"]');pg.click('[data-a="mets:lt"]');pg.click('[data-a="open:cardiac"]');pg.click('[data-a="chip:cardiac:htn"]')
-    pg.click('#steps [data-a="step:wrap"]');t=pg.input_value('#cern');ok('standard note, Cerner blanks','HEENT: _\n' in t and 'CARDIOVASCULAR: HTN' in t and 'ASA: III' in t,t);ok('no obstetric line for a man','OBSTETRIC' not in t);ok('tells which key','F3' in pg.inner_text('#cernb'));fit('note')
+    pg.click('#steps [data-a="step:wrap"]');t=pg.input_value('#cern');ok('standard note, Cerner blanks','HEENT: _\n' in t and 'CARDIOVASCULAR: HTN' in t and 'ASA: III' in t,t);ok('no obstetric line for a man','OBSTETRIC' not in t);pg.click('[data-fold=cern] > summary') if not J("document.querySelector('[data-fold=cern]').open") else 0;ok('tells which key','F3' in pg.inner_text('#cernb'));fit('note')
     pg.click('[data-a=noteadd]');fit('add a format');pg.screenshot(path=f'/tmp/s12-{W}-add.png');pg.fill('#nname','County General');pg.select_option('#nsys','epic');pg.fill('#nt',EPIC);pg.click('[data-a=notematch]');m=pg.input_value('#nt');print(m)
     for k in ('Procedure: {procedure}','HPI: {summary}','CV: {cardiac}','Resp: {pulm}','GI/Hepatic: {gi}','Renal: {gu}','Neuro/Psych: {neuro}','Functional capacity: {mets}','Prior anesthesia complications: {anes_hx}','Allergies: {allergies}','Mallampati: {mallampati}','TMD: {tmd}','Mouth opening: {mouth_opening}','ASA Class: {asa}','Anesthetic plan: {anesthesia}','Monitors: {monitors}','Post-op pain: {postop}'): ok('matched '+k,k in m)
     ok('unknown heading left alone','Favorite color: ***' in m)

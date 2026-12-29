@@ -1,4 +1,4 @@
-/* Procedure list. One line each: name | position | default plan | other names people type.
+/* Procedure list. One line each: name | position | starting plan | other names people type.
    Position codes: S supine, L lithotomy, P prone, T lateral, G left lateral, B beach chair, R steep Trendelenburg, O supine with left tilt, I sitting. * = a side applies */
 { const POS = { S: 'Supine', L: 'Lithotomy', P: 'Prone', T: 'Lateral', G: 'Left lateral', B: 'Beach chair', R: 'Steep Trendelenburg', O: 'Supine, left tilt', I: 'Sitting' }, RAW = {
 'General surgery': `

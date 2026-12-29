@@ -6,7 +6,7 @@ W,H=int(sys.argv[1]),int(sys.argv[2]);ENG=sys.argv[3] if len(sys.argv)>3 else 'c
 BASE=os.environ.get('BASE','http://127.0.0.1:8123/dist/site/index.html');T0=time.time();LIM=int(os.environ.get('LIM','540'));START=os.environ.get('START','new,blank,full').split(',')
 LAY=r"""()=>{const out=[],dl=document.querySelector('#dlg'),root=dl.open?dl:document.body,R=e=>e.getBoundingClientRect(),nm=e=>(e.dataset?.a||e.id||e.className||e.tagName)+' "'+(e.textContent||e.placeholder||'').trim().slice(0,28)+'"';
 const shut=e=>{for(let d=e.closest('details:not([open])');d;d=d.parentElement&&d.parentElement.closest('details:not([open])')){const s=d.querySelector(':scope>summary');if(!(s&&s.contains(e)))return true}return false};const vis=e=>{const r=R(e);if(r.width<1||r.height<1||shut(e))return false;for(let p=e;p&&p!==document.documentElement;p=p.parentElement){const s=getComputedStyle(p);if(s.visibility==='hidden'||+s.opacity<.05)return false}return !e.closest('svg,.lkp,.vh,[aria-hidden=true]')};
-const layer=e=>{const p=e.closest('.plist,#toast,#stick,#bar,#dclose,header');return p?p.id||p.className||p.tagName:'main'};
+const layer=e=>{const p=e.closest('.plist,#toast,#tipbox,#stick,#bar,#dclose,header');return p?p.id||p.className||p.tagName:'main'};
 if(document.documentElement.scrollWidth>innerWidth+1)out.push('page scrolls sideways '+(document.documentElement.scrollWidth-innerWidth));
 if(dl.open){const b=document.querySelector('#dbody');if(b.scrollWidth>b.clientWidth+1&&!document.querySelector('.zoom'))out.push('window scrolls sideways '+(b.scrollWidth-b.clientWidth))}
 const inside=(e,r)=>{for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement){const s=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(s.overflowY+s.overflowX)){const q=R(p);if(r.bottom<=q.top+1||r.top>=q.bottom-1||r.right<=q.left+1||r.left>=q.right-1)return false}}return true};
@@ -45,8 +45,9 @@ with sync_playwright() as p:
     pg.goto(BASE+'#new');pg.reload();pg.wait_for_timeout(200);pg.click('#menu');pg.click('#dbody [data-a=example]');pg.wait_for_timeout(500)
     J("""()=>{const S=__map.S;const d=S.days[S.cur];delete d.ex;d.f.date=new Date(Date.now()+864e5).toISOString().slice(0,10);S.ui.procs=[{n:'Custom test procedure',k:'Urology',p:'Prone',t:'lma',s:1}];const o=JSON.parse(JSON.stringify(d));o.id='past1';o.done=1;o.f={staff:'Rivera'};o.cases.forEach((c,i)=>{c.id='pp'+i;c.f={proc:c.f.proc,cat:c.f.cat,pos:c.f.pos}});S.days.past1=o}""")
     pg.click('#steps [data-a="step:case"]');pg.fill('#cf-surg','Haddad B');pg.wait_for_timeout(500);full=J(f"localStorage.getItem('{KEY}')")
+    lo=json.loads(full);lo['ui']['learn']=1;learn=json.dumps(lo)
     def load(kind):
-        if pg.url.startswith('http'): J("([k,s])=>{window.onbeforeunload=null;Object.defineProperty(window,'__stop',{value:1});if(s)Storage.prototype.setItem.call(localStorage,k,s);else localStorage.removeItem(k);const f=Storage.prototype.setItem;Storage.prototype.setItem=function(a,b){if(a!==k)f.call(this,a,b)}}",[KEY,full if kind=='full' else blank])
+        if pg.url.startswith('http'): J("([k,s])=>{window.onbeforeunload=null;Object.defineProperty(window,'__stop',{value:1});if(s)Storage.prototype.setItem.call(localStorage,k,s);else localStorage.removeItem(k);const f=Storage.prototype.setItem;Storage.prototype.setItem=function(a,b){if(a!==k)f.call(this,a,b)}}",[KEY,full if kind=='full' else learn if kind=='learn' else blank])
         pg.goto(BASE+('?n#new' if kind=='new' else '?'+kind) if not pg.url.endswith('?n#new' if kind=='new' else '?'+kind) else pg.url) if not pg.url.endswith('?n#new' if kind=='new' else '?'+kind) else pg.reload();pg.wait_for_function("window.__map&&document.querySelector('#form').children.length>0")
         if kind=='full' and not J("!!document.querySelector('.home')"): pass
     ACT="""()=>{const d=document.querySelector('#dlg'),r=d.open?d:document;return [...new Set([...r.querySelectorAll('[data-a],summary')].filter(e=>{const q=e.getBoundingClientRect(),dd=e.closest('details:not([open])');return q.width&&q.height&&!e.disabled&&!(dd&&!(e.tagName==='SUMMARY'&&e.parentElement===dd))&&(d.open||!e.closest('#dlg'))}).map(e=>e.dataset.a?('A|'+e.dataset.a+(e.dataset.p?'|'+e.dataset.p:'')):('S|'+(e.parentElement.dataset.ed||e.textContent.slice(0,20)))))]}"""
@@ -68,6 +69,8 @@ with sync_playwright() as p:
             pg.wait_for_timeout(15)
         return True
     for s in('patient','plan','wrap','sheets'): q.append(('full',['A|resume','A|step:'+s]))
+    for s in('patient','plan','wrap'): q.append(('learn',['A|resume','A|step:'+s]))
+    if os.environ.get('PATHS'): q=collections.deque((k,p) for k,p in json.loads(os.environ['PATHS']))
     q=collections.deque(x for x in q if x[0] in START)
     while q and time.time()-T0<LIM:
         kind,path=q.popleft();er.clear()

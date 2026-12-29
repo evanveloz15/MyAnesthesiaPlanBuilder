@@ -187,17 +187,23 @@ function refBody(ls, fs, w) {
   const fin = []; out.forEach((row, i) => { fin.push(row); const over = row.over; if (!over) return; delete row.over; const n = out[i + 1], t = over.join('  ·  '); if (n && n.t.length === 1 && n.t[0][0] > 0 && n.t[0][4] === 'l' && !n.over && left(n) + 5 + wd(t) <= w) put(n, t); else { const r = { t: [] }; put(r, t); fin.push(r); } });
   return fin;
 }
+/* Small column labels in the title bar, so every number on a line says what it is */
+function refLabels(t, ls, fs, w) {
+  const P = ls.map(refParse).filter(p => !p.tab), m = P.some(p => p.m), k = P.some(p => p.k); if (!m && !k || /^(REF|EMERGENCIES|INHALED)/.test(t)) return null; const z = fs * .74, wd = q => tw(clean(q), 'C', z);
+  const a = /^INFUS|INFUSIONS$/.test(t) ? 'rate' : /^LOCAL/.test(t) ? 'max dose' : 'dose', kt = !k ? '' : /^ANTIB/.test(t) ? '' : 'onset · duration', two = w >= 225 && k ? Math.max(0, ...P.map(p => p.k ? tw(clean(p.k), 'C', fs * .88) : 0)) : 0;
+  return { z, a, wa: wd(a), ...(two ? { r: [...(kt ? [[w, kt, wd(kt)]] : []), ...(m ? [[Math.min(w - two - 9, w - wd(kt) - 7), 'mechanism', wd('mechanism')]] : [])] } : (q => ({ r: [[w, q, wd(q)]] }))([m && 'mechanism', kt].filter(Boolean).join(' · '))) };
+}
 function refBlocks(ref, fs, pw, band) {
   return ref.map(([t, ls]) => {
-    const hl = wrap(t, pw - 6, 'CB', fs * .95), hh = hl.length * fs * 1.15 + 3, body = refBody(ls, fs, pw - 5);
-    return { h: hh + body.length * (fs * 1.22) + 2, d: (x, y) => [R(x, y, pw, hh, band ? BAND : DARK), ...hl.map((q, i) => T(x + 3, y + fs * (1 + 1.15 * i), q, fs * .95, 'CB', band ? INK : '#ffffff')), ...body.flatMap((b, i) => { const by = y + hh + fs * (1.02 + 1.22 * i); return [...b.t.map(([dx, q, z, k, al, col]) => T(x + 3 + dx, by, q, z, k, col || '#000000', al)), ...(b.rule ? [L(x + 3, by + fs * .24, x + pw - 2, by + fs * .24, '#8a8a90', .4)] : [])]; })] };
+    const hl = wrap(t, pw - 6, 'CB', fs * .95), lb = refLabels(t, ls, fs, pw - 5), tx = tw(clean(hl[hl.length - 1]), 'CB', fs * .95) + 5, lo = lb ? Math.min(...lb.r.map(q => q[0] - q[2])) : 0, same = lb && tx + lb.wa + 6 <= lo, hh = hl.length * fs * 1.15 + 3 + (lb && !same ? fs * .95 : 0), body = refBody(ls, fs, pw - 5), LC = band ? INK : '#ffffff';
+    return { h: hh + body.length * (fs * 1.22) + 2, d: (x, y) => [R(x, y, pw, hh, band ? BAND : DARK), ...hl.map((q, i) => T(x + 3, y + fs * (1 + 1.15 * i), q, fs * .95, 'CB', band ? INK : '#ffffff')), ...(lb ? (ly => [...(lb.a ? [T(x + 3 + (same ? tx : 0), ly, lb.a, lb.z, 'C', LC)] : []), ...lb.r.map(([rx, q]) => T(x + 3 + rx, ly, q, lb.z, 'C', LC, 'r'))])(y + fs * (1 + 1.15 * (hl.length - 1)) + (same ? 0 : fs * .93)) : []), ...body.flatMap((b, i) => { const by = y + hh + fs * (1.02 + 1.22 * i); return [...b.t.map(([dx, q, z, k, al, col]) => T(x + 3 + dx, by, q, z, k, col || '#000000', al)), ...(b.rule ? [L(x + 3, by + fs * .24, x + pw - 2, by + fs * .24, '#8a8a90', .4)] : [])]; })] };
   });
 }
 function place(bs, slots, gapH, ops) { let i = 0; const ends = slots.map(s => s[1]); slots.forEach(([x, a, b], k) => { let y = a; while (i < bs.length && y + bs[i].h <= b + .01) { if (ops) ops.push(...bs[i].d(x, y)); y += bs[i].h + gapH; i++; } ends[k] = y; }); return { ok: i >= bs.length, ends }; }
 const refWith = (d, peds) => [...peds, ...d.ref];
 function refPage(d, peds) {
   const pw = PW, slots = [0, 1, 2].flatMap(i => halves.map(([a, b]) => [M + i * (pw + G), a, b])), ref = refWith(d, peds); let fs = 9; while (fs > 3 && !place(refBlocks(ref, fs, pw), slots, fs * .7).ok) fs -= .1;
-  const ops = []; topline(d.ref.length ? 'QUICK REFERENCE · ADULT' + (peds.length ? ' + PEDIATRIC' : '') : 'PEDIATRIC EMERGENCY DOSES', (d.ref.some(([, l]) => l.some(q => / @ /.test(q))) ? 'Right: mechanism · onset · duration.  ' : '') + 'Typical adult values; verify doses and concentrations', ops);
+  const ops = []; topline(d.ref.length ? 'QUICK REFERENCE · ADULT' + (peds.length ? ' + PEDIATRIC' : '') : 'PEDIATRIC EMERGENCY DOSES', 'Typical adult values; verify doses and concentrations', ops);
   const sq = slots.map((q, k) => k === 5 ? [q[0], q[1], q[2] - QB] : q); let qr = false; if (WEB) for (let z = fs; z > fs - .45 && !qr; z -= .05) if (place(refBlocks(ref, z, pw), sq, z * .7).ok) { fs = z; qr = true; } place(refBlocks(ref, fs, pw), slots, fs * .7, ops); if (qr) ops.push(...webStrip(PX(2) + PW, H - M)); else if (WEB) ops.push(...siteLine(W / 2, 604, 5.4)); folds(ops); return { w: W, h: H, ops, size: fs };
 }
 
@@ -245,8 +251,8 @@ function casePage(c, d, z, showRoom) {
 function caseRef(d, peds) {
   const m = 22, g = 8, w = (612 - 2 * m - 2 * g) / 3, ref = refWith(d, peds), slots = low => [0, 1, 2].map(i => [m + i * (w + g), m + 20, low]); let fs = 9, r; const low = 792 - m - 60;
   while (fs > 3 && !(r = place(refBlocks(ref, fs, w, 1), slots(low), 7)).ok) fs -= .1;
-  const ops = [T(m, m + 10, d.ref.length ? 'QUICK REFERENCE · ADULT' : 'PEDIATRIC EMERGENCY DOSES', 13, 'CB', INK), T(612 - m, m + 8, (d.ref.some(([, l]) => l.some(q => / @ /.test(q))) ? 'Right: mechanism · onset · duration.  ' : '') + 'Typical adult values; verify doses and concentrations', 7, 'C', MID, 'r')], y = Math.max(...r.ends) + 4;
-  place(refBlocks(ref, fs, w, 1), slots(low), 7, ops); const nw = 612 - 2 * m - (WEB ? QRW + 7 : 0); if (WEB) ops.push(...qrOps(612 - m - QRW, 792 - m - QRW), T(612 - m, 792 - m + 9, 'My Anesthesia Plan  ·  ' + SITE, 6, 'C', INK, 'r'), ...logoOps(612 - m - tw('My Anesthesia Plan  ·  ' + SITE, 'C', 6) - 5 - LOGOW(9), 792 - m + 2.4, 9)); ops.push(R(m, y, nw, 12, BAND), R(m, y, nw, 792 - m - y, null, MID, .6), T(m + 3, y + 9, 'NOTES · ATTENDING PREFERENCES', 7.5, 'CB', INK));
+  const ops = [T(m, m + 10, d.ref.length ? 'QUICK REFERENCE · ADULT' : 'PEDIATRIC EMERGENCY DOSES', 13, 'CB', INK), T(612 - m, m + 8, 'Typical adult values; verify doses and concentrations', 7, 'C', MID, 'r')], y = Math.max(...r.ends) + 4;
+  place(refBlocks(ref, fs, w, 1), slots(low), 7, ops); const nw = 612 - 2 * m - (WEB ? QRW + 7 : 0); if (WEB) ops.push(...qrOps(612 - m - QRW, 792 - m - QRW), T(612 - m, 792 - m + 9, 'My Anesthesia Plan  ·  ' + SITE, 6, 'C', INK, 'r'), ...logoOps(612 - m - tw('My Anesthesia Plan  ·  ' + SITE, 'C', 6) - 5 - LOGOW(9), 792 - m + 2.4, 9)); ops.push(R(m, y, nw, 12, BAND), R(m, y, nw, 792 - m - y, null, MID, .6), T(m + 3, y + 9, 'NOTES · PREFERENCES', 7.5, 'CB', INK));
   return { w: 612, h: 792, ops, size: fs };
 }
 function caseSheets(d, { mine }) {
@@ -265,7 +271,7 @@ function ticks(items, w, z, cap = 99) { const out = [], g = z * .95, sq = z * .7
 const tdraw = (l, x, y, z) => l.flatMap(([dx, t]) => [R(x + dx, y - z * .74, z * .78, z * .78, null, INK, .55), T(x + dx + z * .78 + 2.2, y, t, z)]);
 function blankHalf(secs, x, a, b, o) {
   // each row: printed text first, then an open line to write on
-  const { z, cap, boxes } = o, lh = z * 1.3, kz = Math.max(z, 7.2), kw = 33, units = [];
+  const { z, cap, boxes } = o, lh = z * 1.3, kz = Math.max(z, 7.2), kw = secs.some(s => s.rows?.some(r => r.sub)) ? 44 : 33, units = [];
   for (const s of secs) {
     if (s.draw) { units.push({ h: s.h, d: s.draw }); continue; }
     if (s.head) units.push({ h: 11.6, d: (X0, y) => [R(X0, y + .8, PW, 10.4, s.dark ? DARK : GREY), T(X0 + 3, y + 8.6, s.head, 7.6, 'CB', s.dark ? '#ffffff' : '#000000'), ...(s.tag && tw(clean(s.head + s.tag), 'CB', 7.6) < PW - 20 ? [T(X0 + PW - 4, y + 8.6, s.tag, 7.6, 'CB', '#ffffff', 'r')] : [])] });
@@ -273,7 +279,7 @@ function blankHalf(secs, x, a, b, o) {
       const tx = r.label ? kw : r.mark ? 10 : 1, w = PW - tx - 2, kl = r.label ? wrap(r.label, kw - 3, 'CB', kz) : [], ls = boxes && !r.plain ? ticks(r.l, w, z, cap) : r.l.flatMap(t => wrap(t, w, 'C', z)).slice(0, cap + 1), open = r.lines ?? 1;
       units.push({ h: Math.max(ls.length * lh + (ls.length ? 2 : 0) + open * o.min, kl.length * kz * 1.1 + 2.5), g: open || .35, r: 1, d: (X0, y, h) => {
         const ops = [], top = y + ls.length * lh + (ls.length ? 1.5 : 0), n = Math.max(open, Math.floor((y + h - top) / 15.5));
-        kl.forEach((t, k) => ops.push(T(X0 + 1, y + 2 + kz * (.98 + 1.1 * k), t, kz, 'CB')));
+        kl.forEach((t, k) => ops.push(T(X0 + 1, y + 2 + kz * (.98 + 1.1 * k), t, kz, 'CB'))); if (r.sub && kl.length === 1) ops.push(T(X0 + 3 + tw(clean(kl[0]), 'CB', kz), y + 2 + kz * .98, r.sub, 5.6, 'C', '#5a5a60')); if (r.hint && !ls.length) { let q = 5.6; while (q > 4.6 && tw(clean(r.hint), 'C', q) > w) q -= .1; if (tw(clean(r.hint), 'C', q) <= w) ops.push(T(X0 + PW - 1, y + 6.4, r.hint, q, 'C', '#77777d', 'r')); }
         ls.forEach((q, k) => ops.push(...(boxes && !r.plain ? tdraw(q, X0 + tx, y + 1.5 + z + lh * k, z) : [T(X0 + tx, y + 1.5 + z + lh * k, q, z)])));
         if (r.mark) ops.push(R(X0 + 1.5, y + h - 8.6, 5.8, 5.8, null, INK, .55));
         for (let k = 1; k < n; k++) ops.push(L(X0 + tx, top + (y + h - top) * k / n, X0 + PW, top + (y + h - top) * k / n, RULE, .35, [1, 2]));
@@ -300,11 +306,27 @@ function blankDay(q, { boxes, ref = [], cases = 3 }) {
   for (let j = 0; j < 3; j++) { if (j < cases) { const tj = [...top(j), ...(up ? T1 : []).map(s => list(s, ta.nl))]; blankHalf(tj, PX(j), ...halves[0], ta.o).draw(ops); { const t = j === 2 ? tc : tb; blankHalf(B(up)(t.nl), PX(j), ...(j === 2 ? low : halves[1]), t.o).draw(ops); } } else for (const [a, b0] of halves) { const b = j === 2 && b0 === halves[1][1] ? b0 - cutq : b0; ops.push(R(PX(j), a, PW, 12, GREY), T(PX(j) + 3, a + 9, 'NOTES', 8, 'CB')); for (let y = a + 30; y <= b - .5; y += 18) ops.push(L(PX(j), y, PX(j) + PW, y, '#bbbbbb', .4)); } }
   folds(ops); const pages = [{ w: W, h: H, ops }], sizes = [Math.min(ta.o.z, tb.o.z)]; sizes.min = Math.min(ta.o.min, tb.o.min); sizes.up = up; if (ref.length) pages.push(refPage({ ref }, [])); return { pages, sizes };
 }
-/* Blank Case Plan: the same page, boxes left open */
-function blankCase(d, { boxes, ref = [] }) {
-  const c0 = d.cases[0]; let z = 8.4, r = null; const w = b => b.side === 'B' ? 280 : 262;
-  for (const cap of boxes ? [9, 7, 6, 5, 4, 3, 2, 1] : [99]) { const c = { ...c0, n: '', big: [], tick: boxes, boxes: c0.boxes.map(b => ({ ...b, l: boxes ? ticks(b.l, w(b), 7.4, cap) : b.l })) }; for (z = boxes ? 7.4 : 8.4; z >= (boxes ? 7.4 : 6.6); z -= .1) { r = casePage(c, { ...d, strip: WEB ? QB : 0, date: '', cases: { length: '' } }, z, true); if (r.ok) break; } if (r.ok && (!boxes || cap === 1 || r.air > 10.5)) break; }
-  const pages = [r.page]; if (ref.length) pages.push(caseRef({ ref }, [])); return { pages, sizes: [z] };
+/* Blank Case Plan, laid out for a normal pen: name and prompts on top, open lines below, a labeled notes area */
+function blankCase(q, { boxes, ref = [] }) {
+  const m = 28, W0 = 612 - 2 * m, G0 = 16, cw = (W0 - G0) / 2, X = [m, m + cw + G0], ops = [], S1 = '#55555b', lines2 = (x, y, w, n, p) => { for (let k = 1; k <= n; k++) ops.push(L(x, y + p * k, x + w, y + p * k, k === n ? '#8a8a90' : '#c4c4c9', k === n ? .55 : .5)); };
+  const lab = (x, y, t, x1) => ops.push(T(x, y, t, 8, 'C', S1), L(x + tw(clean(t), 'C', 8) + 3, y + 2, x1, y + 2, '#77777d', .55));
+  const row = (y, l) => { const n = l.reduce((a, c) => a + c[1], 0); let x = m; for (const [t, f] of l) { const w = W0 * f / n; lab(x, y, t, x + w - 8); x += w; } };
+  const bar = (x, y, w, t, hint, dark) => { ops.push(R(x, y, w, 15, dark ? DARK : BAND), T(x + 5, y + 10.8, t, 9, 'CB', dark ? '#ffffff' : INK)); const x1 = x + 5 + tw(clean(t), 'CB', 9) + 7; let z = 7; while (z > 5.6 && tw(clean(hint), 'C', z) > x + w - 5 - x1) z -= .1; if (hint && tw(clean(hint), 'C', z) <= x + w - 5 - x1) ops.push(T(x + w - 5, y + 10.6, hint, z, 'C', dark ? '#e6e6ea' : S1, 'r')); };
+  ops.push(T(m, 42, 'CASE PLAN', 18, 'CB', INK)); lab(m + 150, 42, 'Case', m + 205); lab(m + 211, 42, 'of', m + 246); lab(612 - m - 130, 42, 'Date', 612 - m); ops.push(L(m, 50, 612 - m, 50, INK, 1.2));
+  row(70, [['Procedure', 7], ['Side', 1.6], ['Start', 2.2]]); row(91, [['Age', 1.2], ['Sex', 1.2], ['Wt', 1.4], ['Ht', 1.4], ['BMI', 1.3], ['ASA', 1.2], ['METs', 1.4], ['NPO since', 2.2]]); row(112, [[q.info.surg, 3], [q.info.room, 1.6], [q.info.pos, 3], ['Block', 2.6]]);
+  let y = 121; if (q.allergy) { const t = q.allergy.toUpperCase(), w = tw(clean(t), 'CB', 9) + 12; ops.push(R(m, y, w, 20, DARK), R(m, y, W0, 20, null, DARK, 1), T(m + 6, y + 13.4, t, 9, 'CB', '#ffffff'), ...(q.nkda ? [R(m + w + 7, y + 6.2, 7.6, 7.6, null, INK, .7), T(m + w + 18, y + 13.4, 'NKDA', 8.6)] : []), ...(q.hints ? [T(612 - m - 5, y + 13, q.alHint || '', 7, 'C', S1, 'r')] : [])); y += 20; }
+  if (q.big) { ops.push(T(m, y + 13, q.big, 9, 'CB', INK)); lines2(m, y, W0, 2, 18.5); y += 37; } y += 8;
+  const n = Math.max(q.pat.length, q.plan.length, 1), bottom = 792 - 24 - (WEB ? QRW + 6 : 8), rm = q.room.length ? 18 : 0, ends = q.ends.slice(0, 6), foot0 = Math.max(104, Math.min(132, 26 + 20 * ends.length)), y1 = bottom - foot0 - rm - 8, rh = (y1 - y - 15) / n, P0 = Math.max(1, Math.floor((rh - 9) / 15.6));
+  [[q.heads.patient, q.hints ? 'small print: what not to miss' : '', q.pat, 1], [q.heads.plan, q.hints ? q.planHint : '', q.plan, 1]].forEach(([t, hint, l, dark], c) => { if (!l.length) return; const x = X[c]; bar(x, y, cw, t, hint, dark); const hh = (y1 - y - 15) / l.length;
+    l.forEach((b, i) => { const a = y + 15 + hh * i, nx = x + 2, big = b.name && b.label.length < 3; ops.push(T(nx, a + 10, b.label, 9.4, 'CB', INK)); let x1 = nx + tw(clean(b.label), 'CB', 9.4) + 4; if (b.name) { ops.push(T(x1, a + 10, b.name, 8.2, 'CB', INK)); x1 += tw(clean(b.name), 'CB', 8.2) + 6; }
+      if (q.hints && b.hint) { let z = 7; while (z > 5.7 && tw(clean(b.hint), 'C', z) > x + cw - x1 - 1) z -= .1; if (tw(clean(b.hint), 'C', z) <= x + cw - x1 - 1) ops.push(T(x1 + 1, a + 9.8, b.hint, z, 'C', '#66666c')); }
+      const z = 8.2, ls = boxes ? ticks(b.l, cw - 4, z, 1) : b.l.flatMap(t => wrap(t, cw - 4, 'C', z)).slice(0, Math.max(1, Math.floor((hh - 14) / 10))), used = ls.length * 10.6; ls.forEach((t, k) => ops.push(...(boxes ? tdraw(t, nx, a + 20.6 + 10.6 * k, z) : [T(nx, a + 20.6 + 10.6 * k, t, z)])));
+      const top = a + 11 + used, k = Math.max(1, Math.floor((a + hh - top) / 15)); for (let r = 1; r < k; r++) ops.push(L(x, top + (a + hh - top) * r / k, x + cw, top + (a + hh - top) * r / k, '#c4c4c9', .5)); ops.push(L(x, a + hh, x + cw, a + hh, '#8a8a90', .6)); }); });
+  y = y1 + 8; if (rm) { ops.push(T(m, y + 9, 'Room', 8.6, 'CB', INK)); let x = m + 34; const z = Math.min(8.4, 8.4 * (W0 - 34) / q.room.reduce((a, t) => a + tw(clean(t), 'C', 8.4) + 24, 0)); for (const t of q.room) { ops.push(R(x, y + 9 - z * .78, z * .8, z * .8, null, INK, .6), T(x + z * .8 + 3, y + 9, t, z)); x += tw(clean(t), 'C', z) + z * .8 + 14; } y += rm; }
+  const fh = bottom - y, lw = cw, each = fh / Math.max(1, ends.length); ends.forEach((e, i) => { const a = y + each * i; bar(m, a, lw, e.head, q.hints ? e.hint : ''); const l = e.l.flatMap(t => wrap(t, lw - 16, 'C', 8.2)).slice(0, 2), r = Math.max(1, Math.floor((each - 15) / 17)); for (let k = 0; k < r; k++) { const b = a + 15 + (each - 17) * (k + 1) / r; if (e.mark === '☐') ops.push(R(m + 2, b - 9.4, 7, 7, null, INK, .6)); if (l[k]) ops.push(T(m + 13, b - 3, l[k], 8.2)); ops.push(L(m, b, m + lw, b, '#a9a9af', .5)); } });
+  { const x = ends.length ? X[1] : m, w = ends.length ? cw : W0; bar(x, y, w, 'NOTES', q.hints ? q.noteHint : ''); const r = Math.max(1, Math.floor((fh - 17) / 17.5)); for (let k = 1; k <= r; k++) ops.push(L(x, y + 15 + (fh - 17) * k / r, x + w, y + 15 + (fh - 17) * k / r, '#a9a9af', .5)); }
+  ops.push(T(m, 792 - 24, 'Preparation aid for clinician use. Verify every dose. Not an order or part of the medical record. De-identified only.', 6, 'C', S1)); if (WEB) ops.push(...qrOps(612 - m - QRW, 792 - 18 - QRW), T(612 - m - QRW - 6, 792 - 24, SITE, 6, 'C', S1, 'r'), ...logoOps(612 - m - QRW - 6 - tw(SITE, 'C', 6) - 5 - LOGOW(10), 792 - 24 - 7.6, 10));
+  const pages = [{ w: 612, h: 792, ops }], sizes = [8.2]; sizes.row = rh; if (ref.length) pages.push(caseRef({ ref }, [])); return { pages, sizes };
 }
 
 /* ---------- Three ways to draw the same page ---------- */

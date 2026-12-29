@@ -1,5 +1,6 @@
 # version 4: allergies, usual plans on pick, suggestions with picks, fixed fold, one-liner, RSI swap, old plans
 from playwright.sync_api import sync_playwright
+import sys as _s,os as _o;_s.path.insert(0,_o.path.dirname(_o.path.abspath(__file__)));import _open
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _agree
 ok=lambda n,c,x='':print(('PASS ' if c else 'FAIL ')+n,x if not c else '')
 U='http://127.0.0.1:8123/dist/site/index.html#new'

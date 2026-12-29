@@ -1,6 +1,6 @@
 # Every field with awkward input, every menu choice, every procedure, every default plan, every blank sheet
 from playwright.sync_api import sync_playwright
-import sys,os,re,collections;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _agree
+import sys,os,re,collections;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import _agree,_open
 LAY=re.search(r'LAY=r"""(.*?)"""',open(os.path.dirname(os.path.abspath(__file__))+'/crawl.py').read(),re.S).group(1)
 W=int(sys.argv[1]) if len(sys.argv)>1 else 390;ENG=sys.argv[2] if len(sys.argv)>2 else 'webkit'
 LONG='Pneumonoultramicroscopicsilicovolcanoconiosis with a very long description that keeps going well past what fits '*3
@@ -61,7 +61,7 @@ with sync_playwright() as p:
         if not ok: print('FAIL plan',k,nm)
     print('default plans applied through the page',seen)
     q=J("""()=>{const o=[];let n=0;const m=document.querySelector('#menu');m.click();document.querySelector('#dbody [data-a=blank]').click();const go=a=>document.querySelector(`#dbody [data-a="${a}"]`).click();
-      for(const f of['day','case'])for(const s of['write','check','plan'])for(const c of f==='day'?[1,2,3]:[0])for(const r of[0,1]){go('bk:f:'+f);go('bk:s:'+s);if(c)go('bk:n:'+c);go('bk:r:'+r);const sel=document.querySelector('#bk-p'),ks=sel?[...sel.options].map(x=>x.value):[''];for(const k of ks){const e=document.querySelector('#bk-p');if(e){e.value=k;e.dispatchEvent(new Event('change',{bubbles:true}))}n++;const v=document.querySelectorAll('.bkv svg');if(v.length!==1+r)o.push([f,s,c,r,k,v.length]);for(const g of v){const b=g.viewBox.baseVal;for(const t of g.querySelectorAll('text'))if(+t.getAttribute('y')>b.height||+t.getAttribute('x')>b.width||+t.getAttribute('font-size')<4)o.push(['text',f,s,k,t.textContent])}if(f==='day'){const t=v[0].textContent;for(const w of['TEAM STEPPS','RECHECK','CONTINGENCY','ANESTHETIC PLAN','PRE-OP'])if(!t.includes(w))o.push([w,s,k])}}}return [n,o.slice(0,10)]}""");print('PASS' if not q[1] else 'FAIL','every blank sheet',q)
+      for(const f of['day','case'])for(const s of['write','check','plan'])for(const c of f==='day'?[1,2,3]:[0])for(const r of[0,1]){go('bk:f:'+f);go('bk:s:'+s);if(c)go('bk:n:'+c);go('bk:r:'+r);const sel=document.querySelector('#bk-p'),ks=sel?[...sel.options].map(x=>x.value):[''];for(const k of ks){const e=document.querySelector('#bk-p');if(e){e.value=k;e.dispatchEvent(new Event('change',{bubbles:true}))}n++;const v=document.querySelectorAll('.bkv svg');if(v.length!==1+r)o.push([f,s,c,r,k,v.length]);for(const g of v){const b=g.viewBox.baseVal;for(const t of g.querySelectorAll('text'))if(+t.getAttribute('y')>b.height||+t.getAttribute('x')>b.width||+t.getAttribute('font-size')<4)o.push(['text',f,s,k,t.textContent])}if(f==='day'){const t=v[0].textContent;for(const w of['DISCUSS BEFORE','RECHECK','CONTINGENCY','ANESTHETIC PLAN','PRE-OP'])if(!t.includes(w))o.push([w,s,k])}}}return [n,o.slice(0,10)]}""");print('PASS' if not q[1] else 'FAIL','every blank sheet',q)
     note('end',['error: '+e for e in er]);print('issues',len(bad))
     for k,v in list(bad.items())[:60]: print('  ',k[:200],'  [',v,']')
     b.close()

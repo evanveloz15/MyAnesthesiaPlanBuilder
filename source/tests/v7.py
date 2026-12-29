@@ -1,5 +1,6 @@
 # version 6.3: add-case button, number of cases, one row per case, reference mechanisms
 from playwright.sync_api import sync_playwright
+import sys as _s,os as _o;_s.path.insert(0,_o.path.dirname(_o.path.abspath(__file__)));import _open
 import sys
 W=int(sys.argv[1]) if len(sys.argv)>1 else 390;EN=sys.argv[2] if len(sys.argv)>2 else 'chromium'
 ok=lambda n,c,x='':print(('PASS ' if c else 'FAIL ')+n,x if not c else '')
