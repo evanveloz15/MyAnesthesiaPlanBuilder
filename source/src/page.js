@@ -1,7 +1,7 @@
 /* The page shell. index.html is built from this, and Publish uses it to save a new shared template into the page. */
 window.PAGE = json => `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>My Anesthesia Plan</title>
-<meta name="claude:search" content="Anesthetic plan builder. Structured pre-op assessment and VPMIAME plan with printable Day Sheet and Case Plan PDFs and a drug quick reference. Fields and options can be renamed, added and shared as templates. Navy and white form with a live sheet preview. Also known as a pre-op case prep form or OR day sheet maker.">
+<meta name="claude:search" content="Anesthetic plans. Structured pre-op assessment and VPMIAME plan with printable Day Sheet and Case Plan PDFs and a drug quick reference. Fields and options can be renamed, added and shared as templates. Navy and white form with a live sheet preview. Also known as a pre-op case prep form or OR day sheet maker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="app.css">
 <script>try{var l=JSON.parse(localStorage.getItem('map-look')||'{}'),r=document.documentElement;r.dataset.look=l.t||'navy';if(l.m&&l.m!='auto')r.dataset.theme=l.m;if(l.z)r.dataset.size='large'}catch(e){}<\/script></head><body>

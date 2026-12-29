@@ -113,7 +113,16 @@ function flow(units, x, ops) {
 let WEB = true; const SITE = 'evanveloz15.github.io/MyAnesthesiaPlanBuilder', QRW = 26, QB = 31;
 const QR = '1fca537f,105d7141,1748045d,1757fa5d,174a9f5d,105c3541,1fd5557f,d3700,1f77e8aa,131e1371,e406000,90853ea,e78ca0c,53256f1,1951bd3c,1a1f6512,f75ed0c,148cbef5,13e93944,14b264b2,13ffd9f7,1e1f1f,1fdc375c,104d7110,175949f4,17527d2d,175139fe,1050137a,1fdbce74'.split(',').map(h => parseInt(h, 16).toString(2).padStart(29, '0'));
 function qrOps(x, y) { const m = QRW / 29, out = []; QR.forEach((r, j) => { for (const k of r.matchAll(/1+/g)) out.push(R(x + k.index * m, y + j * m, k[0].length * m, m + .02, '#000000')); }); return out; }
-function webStrip(x1, y1) { const y = y1 - QRW, x = x1 - QRW - 6; return [...qrOps(x1 - QRW, y), T(x, y + 8.5, 'My Anesthesia Plan Builder', 6.4, 'CB', INK, 'r'), T(x, y + 16.5, SITE, 6.4, 'C', INK, 'r'), T(x, y + 24, 'Drug sources and terms of use on the website', 5.4, 'C', '#555555', 'r')]; }
+/* The logo in black ink only, for printing: left half solid, right half outlined, same outline and breath as the color logo. y = top, h = height */
+const LOGO = (() => {
+  const q = (p, c, e) => Array.from({ length: 9 }, (_, i) => { const t = i / 8, u = 1 - t; return [u * u * p[0] + 2 * t * u * c[0] + t * t * e[0], u * u * p[1] + 2 * t * u * c[1] + t * t * e[1]]; });
+  const left = [...q([78, 128], [79, 103], [108, 105]), [256, 142], [256, 420], [96, 380], ...q([96, 380], [79, 374], [78, 357])], edge = [[250, 150.6], ...q([404, 112.3], [426, 109], [427, 129]), ...q([427, 357], [426, 369], [413, 373.6]), [250, 414.2]];
+  const a = [[122, 326], ...q([177, 326], [192, 326], [195, 311]), ...q([205, 244], [208, 226], [225, 223]), [256, 220.2]], b = [[256, 220.2], ...q([292, 217], [312, 214], [315, 232]), ...q([317, 311], [320, 326], [335, 326]), [390, 326]];
+  return [{ p: left, f: 1 }, { p: a, c: '#ffffff', w: 34, r: 1 }, { p: edge, w: 14 }, { p: b, w: 34 }, { p: [[380, 326], [390, 326]], w: 34, r: 1 }];
+})();
+const LOGOW = h => h * 356 / 316, logoOps = (x, y, h) => { const m = h / 316, at = p => p.map(([a, b]) => [x + (a - 78) * m, y + (b - 104) * m]); return LOGO.map(o => ({ k: 'p', p: at(o.p), fill: o.f && '#000000', c: o.f ? 0 : o.c || '#000000', lw: (o.w || 0) * m, r: o.r })); };
+function webStrip(x1, y1) { const y = y1 - QRW, x = x1 - QRW - 6; return [...qrOps(x1 - QRW, y), ...logoOps(x - tw(SITE, 'C', 6.4) - 8 - LOGOW(QRW), y, QRW), T(x, y + 8.5, 'My Anesthesia Plan', 6.4, 'CB', INK, 'r'), T(x, y + 16.5, SITE, 6.4, 'C', INK, 'r'), T(x, y + 24, 'Drug sources and terms of use on the website', 5.4, 'C', '#555555', 'r')]; }
+const siteLine = (x, y, z) => [...logoOps(x - tw(SITE, 'C', z) / 2 - 5 - LOGOW(8), y - 6.6, 8), T(x, y, SITE, z, 'C', '#555555', 'c')];
 const foot = (t, qr) => T(W / 2, 600.6, t + (WEB && !qr ? '  ·  ' + SITE : ''), 4.7, 'C', '#555555', 'c');
 /* One text size for the whole day, and the plan always starts at the fold. Each case picks which short sections sit under the patient */
 const UPS = ['r', 'rg', 'rgc', 'g', 'gc', ''];
@@ -125,7 +134,7 @@ function dayFit(cs, mine, room, qr) {
   let s = 7.4; while (s > 3 && !cs.every(c => flow(panel(c, s, mine, room, 'C', 0).top, 0))) s -= .05; return { s, mode: 'C', one: 0 };
 }
 function folds(ops) { for (const k of [1, 2]) { const x = PX(k) - G / 2; ops.push(L(x, Y0 - 2, x, H - M, LINE, .4, [2, 3])); } ops.push(L(M, MIDY, W - M, MIDY, LINE, .4, [2, 3])); }
-function topline(a, b, ops) { ops.push(T(M, M + 7, a, 8, 'CB')); let z = 6.5; while (z > 4.5 && tw(clean(b), 'C', z) > W - 2 * M - tw(clean(a), 'CB', 8) - 14) z -= .1; ops.push(T(W - M, M + 7, b, z, 'C', '#000000', 'r')); }
+function topline(a, b, ops, logo) { const lx = logo ? LOGOW(10.5) + 4 : 0; if (logo) ops.push(...logoOps(M, M - 1.6, 10.5)); ops.push(T(M + lx, M + 7, a, 8, 'CB')); let z = 6.5; while (z > 4.5 && tw(clean(b), 'C', z) > W - 2 * M - lx - tw(clean(a), 'CB', 8) - 14) z -= .1; ops.push(T(W - M, M + 7, b, z, 'C', '#000000', 'r')); }
 /* The day at a glance, for setting up the room. Only drawn when a panel is free */
 function dayMap(d, z) {
   const bs = [], lh = z * 1.22, row = (c, i) => { const g = id => (c.secs.find(q => q.g === 'plan')?.rows.find(r => r.id === id)?.l || []).join(' · '), p = id => clean(g(id)).replace(/ => /g, ' '), it = [['Technique', c.tech], ['Access', p('v')], ['Airway', p('a')], ['Monitors', p('m')]].filter(r => r[1]), hd = rwrap([[(c.start || 'Case ' + c.n) + '  ' + c.proc, 1]], PW - 4, z * 1.05), ls = it.flatMap(([l, t]) => rwrap([[l + ':', 1], [t, 0]], PW - 8, z)), h = hd.length * lh * 1.05 + ls.length * lh + 6; return { h, d: (x, y) => [...(i ? [L(x, y, x + PW, y, LINE, .4)] : []), ...hd.flatMap((q, k) => rdraw(q, x + 2, y + 2 + z * 1.05 + lh * 1.05 * k, z * 1.05)), ...ls.flatMap((q, k) => rdraw(q, x + 6, y + 2 + lh * 1.05 * hd.length + z + lh * k, z))] }; };
@@ -135,7 +144,6 @@ function daySheet(d, { mine, room }) {
   const n = d.cases.length, per = 3, pages = [], sizes = []; let front = false; const f0 = dayFit(d.cases, mine, room), f1 = WEB && dayFit(d.cases, mine, room, 1), Q = f1 && f1.mode === 'split' && (f1.s >= 7.95 || f1.s >= f0.s - .15) && f1.one >= f0.one, fit = Q ? f1 : f0, { s, mode, one } = fit;
   for (let i = 0; i < n; i += per) {
     const cs = d.cases.slice(i, i + per), ops = []; let qr = WEB && mode !== 'C' && (Q || cs.length < 3); sizes.push(s);
-    topline(`${d.date ? d.date + ' · ' : ''}${d.crew}${d.crew ? ' · ' : ''}${n > 1 ? cs.length > 1 ? `cases ${cs[0].n}–${cs[cs.length - 1].n} of ${n}` : `case ${cs[0].n} of ${n}` : 'case 1 of 1'}`, mine && d.goal ? 'Learning goal: ' + d.goal : '', ops);
     cs.forEach((c, j) => { const cutq = qr && j === 2 ? QB : 0, p = mode === 'C' ? panel(c, s, mine, room, 'C', 0) : pickUp0(c, s, mine, room, one, fit.free + cutq); if (mode === 'C') flow(p.top, PX(j), ops); else { half(p.top, PX(j), halves[0], ops); half(p.bot, PX(j), [halves[1][0], halves[1][1] - cutq], ops, 1); } });
     // free panels: the day map, then a trimmed drug reference if it fits (saves the second page), then ruled notes
     let slots = []; for (let j = cs.length; j < 3; j++) for (const [a, b] of halves) slots.push([PX(j), a, b]);
@@ -150,6 +158,7 @@ function daySheet(d, { mine, room }) {
       ends = slots.map(q => q[1]); fz = tryRef(slots); if (fz) { ends = place(refBlocks(fr, fz, PW), slots, fz * .7, ops).ends; front = true; }
       slots.forEach(([x, a, b], k) => { const used = ends[k] > a, start = a === Y0; let y = ends[k]; if (b - y < 34) return; if (!used && (start || (useMap && k === 0) || (useMap && k === 1 && slots[0][2] - slots[0][1] < 34))) { ops.push(R(x, y + (start ? 0 : 4), PW, 12, GREY), T(x + 3, y + (start ? 0 : 4) + 9, 'NOTES', 8, 'CB')); y += start ? 12 : 16; } for (y += 18; y <= b - .5; y += 18) ops.push(L(x, y, x + PW, y, '#bbbbbb', .4)); });
     }
+    topline(`${d.date ? d.date + ' · ' : ''}${d.crew}${d.crew ? ' · ' : ''}${n > 1 ? cs.length > 1 ? `cases ${cs[0].n}–${cs[cs.length - 1].n} of ${n}` : `case ${cs[0].n} of ${n}` : 'case 1 of 1'}`, mine && d.goal ? 'Learning goal: ' + d.goal : '', ops, WEB && !qr);
     if (qr) ops.push(...webStrip(PX(2) + PW, H - M)); ops.push(foot('Preparation aid for clinician use. Verify every dose. Not an order or part of the medical record.', qr));
     folds(ops); pages.push({ w: W, h: H, ops });
   }
@@ -189,7 +198,7 @@ const refWith = (d, peds) => [...peds, ...d.ref];
 function refPage(d, peds) {
   const pw = PW, slots = [0, 1, 2].flatMap(i => halves.map(([a, b]) => [M + i * (pw + G), a, b])), ref = refWith(d, peds); let fs = 9; while (fs > 3 && !place(refBlocks(ref, fs, pw), slots, fs * .7).ok) fs -= .1;
   const ops = []; topline(d.ref.length ? 'QUICK REFERENCE · ADULT' + (peds.length ? ' + PEDIATRIC' : '') : 'PEDIATRIC EMERGENCY DOSES', (d.ref.some(([, l]) => l.some(q => / @ /.test(q))) ? 'Right: mechanism · onset · duration.  ' : '') + 'Typical adult values; verify doses and concentrations', ops);
-  const sq = slots.map((q, k) => k === 5 ? [q[0], q[1], q[2] - QB] : q); let qr = false; if (WEB) for (let z = fs; z > fs - .45 && !qr; z -= .05) if (place(refBlocks(ref, z, pw), sq, z * .7).ok) { fs = z; qr = true; } place(refBlocks(ref, fs, pw), slots, fs * .7, ops); if (qr) ops.push(...webStrip(PX(2) + PW, H - M)); else if (WEB) ops.push(T(W / 2, 604, SITE, 5.4, 'C', '#555555', 'c')); folds(ops); return { w: W, h: H, ops, size: fs };
+  const sq = slots.map((q, k) => k === 5 ? [q[0], q[1], q[2] - QB] : q); let qr = false; if (WEB) for (let z = fs; z > fs - .45 && !qr; z -= .05) if (place(refBlocks(ref, z, pw), sq, z * .7).ok) { fs = z; qr = true; } place(refBlocks(ref, fs, pw), slots, fs * .7, ops); if (qr) ops.push(...webStrip(PX(2) + PW, H - M)); else if (WEB) ops.push(...siteLine(W / 2, 604, 5.4)); folds(ops); return { w: W, h: H, ops, size: fs };
 }
 
 /* ---------- Case Plan sheet: portrait, one page per case ---------- */
@@ -206,7 +215,7 @@ function casePage(c, d, z, showRoom) {
   const ops = []; let ok = true, air = 99; const itemL = (it, w, z) => c.tick ? it : itemLines(it, w, z), put = (q, x, y, z) => Array.isArray(q) ? tdraw(q, x, y, z) : [T(x, y, q, z)];
   const sides = { L: [], R: [], B: [] }; c.boxes.forEach(b => b.side && sides[b.side]?.push(b));
   const comL = itemLines(c.big, RX1 - LX0, z), comH = HB + Math.max(19, comL.length * ld(z) + 4), COM = [106, 106 + comH], TP = (c.noBig ? 102 : COM[1]) + 15;
-  const bot = []; let yb = 786.5 - (d.strip || 0); if (d.strip === QB) ops.push(...webStrip(RX1, 786.5)); else if (d.strip) ops.push(T(306, 785.5, SITE, 5.8, 'C', '#555555', 'c'));
+  const bot = []; let yb = 786.5 - (d.strip || 0); if (d.strip === QB) ops.push(...webStrip(RX1, 786.5)); else if (d.strip) ops.push(...siteLine(306, 785.5, 5.8));
   for (const b of [...sides.B].reverse()) { const half = Math.ceil(b.l.length / 2), w = (RX1 - LX0) / 2, a = itemL(b.l.slice(0, half), w, z), e = itemL(b.l.slice(half), w, z), h = HB + Math.max(41, Math.max(a.length, e.length) * ld(z) + 5); bot.push([b, yb - h, yb, a, e]); yb -= h + GP; }
   const rz = 6.3, rl = 7, rcol = i => { const x0 = i ? (LX0 + RX1) / 2 + 4 : LX0 + 4, x1 = i ? RX1 - 4 : (LX0 + RX1) / 2 - 4, half = Math.ceil(d.room.length / 2); return [x0, x1, i ? d.room.slice(half) : d.room.slice(0, half)]; };
   if (showRoom && d.room.length) {
@@ -237,7 +246,7 @@ function caseRef(d, peds) {
   const m = 22, g = 8, w = (612 - 2 * m - 2 * g) / 3, ref = refWith(d, peds), slots = low => [0, 1, 2].map(i => [m + i * (w + g), m + 20, low]); let fs = 9, r; const low = 792 - m - 60;
   while (fs > 3 && !(r = place(refBlocks(ref, fs, w, 1), slots(low), 7)).ok) fs -= .1;
   const ops = [T(m, m + 10, d.ref.length ? 'QUICK REFERENCE · ADULT' : 'PEDIATRIC EMERGENCY DOSES', 13, 'CB', INK), T(612 - m, m + 8, (d.ref.some(([, l]) => l.some(q => / @ /.test(q))) ? 'Right: mechanism · onset · duration.  ' : '') + 'Typical adult values; verify doses and concentrations', 7, 'C', MID, 'r')], y = Math.max(...r.ends) + 4;
-  place(refBlocks(ref, fs, w, 1), slots(low), 7, ops); const nw = 612 - 2 * m - (WEB ? QRW + 7 : 0); if (WEB) ops.push(...qrOps(612 - m - QRW, 792 - m - QRW), T(612 - m, 792 - m + 9, 'My Anesthesia Plan Builder  ·  ' + SITE, 6, 'C', INK, 'r')); ops.push(R(m, y, nw, 12, BAND), R(m, y, nw, 792 - m - y, null, MID, .6), T(m + 3, y + 9, 'NOTES · ATTENDING PREFERENCES', 7.5, 'CB', INK));
+  place(refBlocks(ref, fs, w, 1), slots(low), 7, ops); const nw = 612 - 2 * m - (WEB ? QRW + 7 : 0); if (WEB) ops.push(...qrOps(612 - m - QRW, 792 - m - QRW), T(612 - m, 792 - m + 9, 'My Anesthesia Plan  ·  ' + SITE, 6, 'C', INK, 'r'), ...logoOps(612 - m - tw('My Anesthesia Plan  ·  ' + SITE, 'C', 6) - 5 - LOGOW(9), 792 - m + 2.4, 9)); ops.push(R(m, y, nw, 12, BAND), R(m, y, nw, 792 - m - y, null, MID, .6), T(m + 3, y + 9, 'NOTES · ATTENDING PREFERENCES', 7.5, 'CB', INK));
   return { w: 612, h: 792, ops, size: fs };
 }
 function caseSheets(d, { mine }) {
@@ -303,6 +312,7 @@ const X = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt
 const n2 = v => Math.round(v * 100) / 100;
 const svg = p => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${p.w} ${p.h}" class="pg" role="img" aria-label="Sheet preview"><rect width="${p.w}" height="${p.h}" fill="#fff"/>` + p.ops.map(o => o.k === 'r' ? `<rect x="${n2(o.x)}" y="${n2(o.y)}" width="${n2(o.w)}" height="${n2(o.h)}" fill="${o.fill || 'none'}"${o.stroke ? ` stroke="${o.stroke}" stroke-width="${o.lw}"` : ''}/>`
   : o.k === 'l' ? `<path d="M${n2(o.x1)} ${n2(o.y1)}L${n2(o.x2)} ${n2(o.y2)}" stroke="${o.c}" stroke-width="${o.lw}"${o.dash ? ` stroke-dasharray="${o.dash}"` : ''}/>`
+  : o.k === 'p' ? `<path d="M${o.p.map(q => n2(q[0]) + ' ' + n2(q[1])).join('L')}${o.fill ? 'Z' : ''}" fill="${o.fill || 'none'}"${o.c ? ` stroke="${o.c}" stroke-width="${o.lw}" stroke-linejoin="round" stroke-linecap="${o.r ? 'round' : 'butt'}"` : ''}/>`
   : o.s ? `<text x="${n2(o.x)}" y="${n2(o.y)}" font-size="${n2(o.z)}" class="${o.f}" fill="${o.c}"${o.a !== 'l' ? ` text-anchor="${o.a === 'c' ? 'middle' : 'end'}"` : ''} xml:space="preserve">${X(o.s)}</text>` : '').join('') + '</svg>';
 function pdf(pages, title) {
   const J = window.jspdf.jsPDF; let d;
@@ -312,6 +322,7 @@ function pdf(pages, title) {
     for (const q of p.ops) {
       if (q.k === 'r') { if (q.fill) d.setFillColor(q.fill); if (q.stroke) { d.setDrawColor(q.stroke); d.setLineWidth(q.lw); } d.rect(q.x, q.y, q.w, q.h, q.fill && q.stroke ? 'FD' : q.fill ? 'F' : 'S'); }
       else if (q.k === 'l') { d.setDrawColor(q.c); d.setLineWidth(q.lw); d.setLineDashPattern(q.dash || [], 0); d.line(q.x1, q.y1, q.x2, q.y2); if (q.dash) d.setLineDashPattern([], 0); }
+      else if (q.k === 'p') { if (q.fill) d.setFillColor(q.fill); if (q.c) { d.setDrawColor(q.c); d.setLineWidth(q.lw); d.setLineJoin('round'); d.setLineCap(q.r ? 'round' : 'butt'); } d.lines(q.p.slice(1).map((a, n) => [a[0] - q.p[n][0], a[1] - q.p[n][1]]), q.p[0][0], q.p[0][1], [1, 1], q.fill ? 'F' : 'S', !!q.fill); if (q.c) { d.setLineJoin('miter'); d.setLineCap('butt'); } }
       else if (q.s) { d.setFont(q.f, 'normal'); d.setFontSize(q.z); d.setTextColor(q.c); const w = q.a === 'l' ? 0 : tw(q.s, q.f, q.z); d.text(q.s, q.x - (q.a === 'c' ? w / 2 : w), q.y); }
     }
   });
@@ -319,7 +330,7 @@ function pdf(pages, title) {
 }
 function canvas(p, k = 3) {
   const cv = document.createElement('canvas'); cv.width = p.w * k; cv.height = p.h * k; const g = cv.getContext('2d'); g.scale(k, k); g.fillStyle = '#fff'; g.fillRect(0, 0, p.w, p.h);
-  for (const q of p.ops) { if (q.k === 'r') { if (q.fill) { g.fillStyle = q.fill; g.fillRect(q.x, q.y, q.w, q.h); } if (q.stroke) { g.strokeStyle = q.stroke; g.lineWidth = q.lw; g.strokeRect(q.x, q.y, q.w, q.h); } } else if (q.k === 'l') { g.strokeStyle = q.c; g.lineWidth = q.lw; g.setLineDash(q.dash || []); g.beginPath(); g.moveTo(q.x1, q.y1); g.lineTo(q.x2, q.y2); g.stroke(); g.setLineDash([]); } else { g.fillStyle = q.c; g.font = q.z + 'px ' + (q.f === 'C' ? 'SheetC' : 'SheetCB'); g.textAlign = { l: 'left', c: 'center', r: 'right' }[q.a]; g.fillText(q.s, q.x, q.y); } }
+  for (const q of p.ops) { if (q.k === 'r') { if (q.fill) { g.fillStyle = q.fill; g.fillRect(q.x, q.y, q.w, q.h); } if (q.stroke) { g.strokeStyle = q.stroke; g.lineWidth = q.lw; g.strokeRect(q.x, q.y, q.w, q.h); } } else if (q.k === 'l') { g.strokeStyle = q.c; g.lineWidth = q.lw; g.setLineDash(q.dash || []); g.beginPath(); g.moveTo(q.x1, q.y1); g.lineTo(q.x2, q.y2); g.stroke(); g.setLineDash([]); } else if (q.k === 'p') { g.beginPath(); q.p.forEach((a, n) => n ? g.lineTo(...a) : g.moveTo(...a)); if (q.fill) { g.closePath(); g.fillStyle = q.fill; g.fill(); } if (q.c) { g.strokeStyle = q.c; g.lineWidth = q.lw; g.lineJoin = 'round'; g.lineCap = q.r ? 'round' : 'butt'; g.stroke(); g.lineJoin = 'miter'; g.lineCap = 'butt'; } } else { g.fillStyle = q.c; g.font = q.z + 'px ' + (q.f === 'C' ? 'SheetC' : 'SheetCB'); g.textAlign = { l: 'left', c: 'center', r: 'right' }[q.a]; g.fillText(q.s, q.x, q.y); } }
   return cv;
 }
 window.SHEETS = { setWeb: v => { WEB = v !== false; }, SITE, blankDay, blankCase, daySheet, caseSheets, svg, pdf, canvas };
