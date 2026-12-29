@@ -6,7 +6,7 @@ O='/home/claude/map/test/'
 with sync_playwright() as p:
     for eng in('webkit','chromium'):
         b=p.webkit.launch() if eng=='webkit' else p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=b.new_page(viewport={'width':390,'height':844},accept_downloads=True);er=[];pg.on('pageerror',lambda e:er.append(str(e)));J=pg.evaluate;print(eng)
-        pg.goto('file:///home/claude/map/dist/site/index.html#new');pg.wait_for_timeout(300);pg.click('#menu');pg.click('#dbody [data-a=example]');pg.click('#bar [data-a=create]');pg.wait_for_timeout(300)
+        pg.goto('http://127.0.0.1:8123/dist/site/index.html#new');pg.wait_for_timeout(300);pg.click('#menu');pg.click('#dbody [data-a=example]');pg.click('#bar [data-a=create]');pg.wait_for_timeout(300)
         def save(m,n):
             with pg.expect_download() as d: pg.click(f'.outs [data-a="save:{m}"]')
             d.value.save_as(O+n);return subprocess.run(['pdftotext','-raw',O+n,'-'],capture_output=True,text=True).stdout
