@@ -13,7 +13,7 @@ For anesthesia clinicians and supervised trainees, as an educational and case-pr
 ## Privacy
 
 - Runs entirely in the browser. A content security policy blocks the page from sending data anywhere.
-- Detectable identifiers are removed before anything is saved, and patient details are erased the day after the case.
+- Detectable identifiers are removed before anything is saved, and patient details are erased 3 days after the case.
 - GitHub, which hosts the site, logs visitor IP addresses for security.
 - De-identified data only: age, sex and procedure. Do not enter names, dates of birth or record numbers.
 

@@ -186,6 +186,7 @@ window.CSRC = [
   ['MHAUS recommendations', 'Malignant hyperthermia'],
   ['Abrishami et al., Can J Anesth, 2010', 'Accidental extubation while prone: LMA'],
   ['ASHP/IDSA surgical prophylaxis guideline, 2013', 'Antibiotic redose after 1,500 mL blood loss'],
+  ['Lundstrøm et al., Cochrane Database Syst Rev, 2017', 'Plan review: tube planned without a paralytic (adults and adolescents)'],
   ['', 'Foley discomfort, epistaxis once a nasal tube is in, seizure']
 ];
 
@@ -284,7 +285,7 @@ window.BLOCKFOR = [
 
 /* Short explanations behind the i button beside each field */
 window.HELP = {
- "df:date": "Date of surgery. Used to sort your days and to erase patient details the day after. It is not printed unless you turn that on.",
+ "df:date": "Date of surgery. Used to sort your days and to erase patient details 3 days after the case. It is not printed unless you turn that on.",
  "df:room": "Operating room or anesthetizing location, such as 8, MRI or Endo.",
  "df:staff": "The anesthesiologist supervising you today. Last name is enough. The surgeon has a separate field.",
  "df:senior": "The senior anesthesia resident or fellow you are paired with, if any.",

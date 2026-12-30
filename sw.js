@@ -1,5 +1,5 @@
 /* Keeps a copy so the page opens with no signal. Online, the newest version always wins. */
-const C = 'map-v6-12', FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-180.png', 'favicon.svg'];
+const C = 'map-v6-13', FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-180.png', 'favicon.svg'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C && k.startsWith('map-')).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
