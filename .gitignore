@@ -1,3 +1,7 @@
 day*.json
 *.pdf
 out/
+__pycache__/
+source/dist/
+source/vendor/
+source/test
