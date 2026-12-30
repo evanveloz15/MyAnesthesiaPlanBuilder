@@ -8,7 +8,7 @@ A structured pre-op assessment and anesthetic plan (VPMIAME) that prints as a po
 
 For anesthesia clinicians and supervised trainees, as an educational and case-preparation aid. It is not for patient use, is not part of the medical record, and does not replace clinical judgment, attending review or institutional policy. Verify every dose before administration.
 
-**Review status:** content reviewed against published references on Dec 28, 2026. Attending anesthesiologist review is pending. Resident-developed; not affiliated with or endorsed by any hospital, service or program.
+**Review status:** doses and content checked against FDA labels and published references on Dec 30, 2026 (see Dose sources on the site). Review by an attending anesthesiologist and a pharmacist is pending. Resident-developed; not affiliated with or endorsed by any hospital, service or program.
 
 ## Privacy
 

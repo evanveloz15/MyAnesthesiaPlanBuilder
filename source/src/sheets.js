@@ -203,8 +203,8 @@ function place(bs, slots, gapH, ops) { let i = 0; const ends = slots.map(s => s[
 const refWith = (d, peds) => [...peds, ...d.ref];
 function refPage(d, peds) {
   const pw = PW, slots = [0, 1, 2].flatMap(i => halves.map(([a, b]) => [M + i * (pw + G), a, b])), ref = refWith(d, peds); let fs = 9; while (fs > 3 && !place(refBlocks(ref, fs, pw), slots, fs * .7).ok) fs -= .1;
-  const ops = []; topline(d.ref.length ? 'QUICK REFERENCE · ADULT' + (peds.length ? ' + PEDIATRIC' : '') : 'PEDIATRIC EMERGENCY DOSES', 'Typical adult values; verify doses and concentrations', ops);
-  const sq = slots.map((q, k) => k === 5 ? [q[0], q[1], q[2] - QB] : q); let qr = false; if (WEB) for (let z = fs; z > fs - .45 && !qr; z -= .05) if (place(refBlocks(ref, z, pw), sq, z * .7).ok) { fs = z; qr = true; } place(refBlocks(ref, fs, pw), slots, fs * .7, ops); if (qr) ops.push(...webStrip(PX(2) + PW, H - M)); else if (WEB) ops.push(...siteLine(W / 2, 604, 5.4)); folds(ops); return { w: W, h: H, ops, size: fs };
+  const ops = []; topline(d.ref.length ? 'QUICK REFERENCE · ADULT' + (peds.length ? ' + PEDIATRIC' : '') : 'PEDIATRIC EMERGENCY DOSES', d.rn?.[0] || 'Typical adult values; verify doses and concentrations', ops);
+  const sq = slots.map((q, k) => k === 5 ? [q[0], q[1], q[2] - QB] : q); let qr = false; if (WEB) for (let z = fs; z > fs - .45 && !qr; z -= .05) if (place(refBlocks(ref, z, pw), sq, z * .7).ok) { fs = z; qr = true; } place(refBlocks(ref, fs, pw), slots, fs * .7, ops); if (qr) ops.push(...webStrip(PX(2) + PW, H - M)); else if (WEB) ops.push(...siteLine(W / 2, 604, 5.4)); if (d.rn && (qr || !WEB)) ops.push(foot(d.rn[1], qr)); folds(ops); return { w: W, h: H, ops, size: fs };
 }
 
 /* ---------- Case Plan sheet: portrait, one page per case ---------- */
@@ -251,15 +251,15 @@ function casePage(c, d, z, showRoom) {
 function caseRef(d, peds) {
   const m = 22, g = 8, w = (612 - 2 * m - 2 * g) / 3, ref = refWith(d, peds), slots = low => [0, 1, 2].map(i => [m + i * (w + g), m + 20, low]); let fs = 9, r; const low = 792 - m - 60;
   while (fs > 3 && !(r = place(refBlocks(ref, fs, w, 1), slots(low), 7)).ok) fs -= .1;
-  const ops = [T(m, m + 10, d.ref.length ? 'QUICK REFERENCE · ADULT' : 'PEDIATRIC EMERGENCY DOSES', 13, 'CB', INK), T(612 - m, m + 8, 'Typical adult values; verify doses and concentrations', 7, 'C', MID, 'r')], y = Math.max(...r.ends) + 4;
-  place(refBlocks(ref, fs, w, 1), slots(low), 7, ops); const nw = 612 - 2 * m - (WEB ? QRW + 7 : 0); if (WEB) ops.push(...qrOps(612 - m - QRW, 792 - m - QRW), T(612 - m, 792 - m + 9, 'My Anesthesia Plan  ·  ' + SITE, 6, 'C', INK, 'r'), ...logoOps(612 - m - tw('My Anesthesia Plan  ·  ' + SITE, 'C', 6) - 5 - LOGOW(9), 792 - m + 2.4, 9)); ops.push(R(m, y, nw, 12, BAND), R(m, y, nw, 792 - m - y, null, MID, .6), T(m + 3, y + 9, 'NOTES · PREFERENCES', 7.5, 'CB', INK));
+  const ops = [T(m, m + 10, d.ref.length ? 'QUICK REFERENCE · ADULT' : 'PEDIATRIC EMERGENCY DOSES', 13, 'CB', INK), T(612 - m, m + 8, d.rn?.[0] || 'Typical adult values; verify doses and concentrations', 7, 'C', MID, 'r')], y = Math.max(...r.ends) + 4;
+  place(refBlocks(ref, fs, w, 1), slots(low), 7, ops); const nw = 612 - 2 * m - (WEB ? QRW + 7 : 0); if (WEB) ops.push(...qrOps(612 - m - QRW, 792 - m - QRW), T(612 - m, 792 - m + 9, 'My Anesthesia Plan  ·  ' + SITE, 6, 'C', INK, 'r'), ...logoOps(612 - m - tw('My Anesthesia Plan  ·  ' + SITE, 'C', 6) - 5 - LOGOW(9), 792 - m + 2.4, 9)); if (d.rn) ops.push(T(m, 792 - m + 9, d.rn[1], 4.7, 'C', '#555555')); ops.push(R(m, y, nw, 12, BAND), R(m, y, nw, 792 - m - y, null, MID, .6), T(m + 3, y + 9, 'NOTES · PREFERENCES', 7.5, 'CB', INK));
   return { w: 612, h: 792, ops, size: fs };
 }
 function caseSheets(d, { mine }) {
   const size = st => { let z = 8.8; while (z > 3 && !d.cases.every(c => casePage(c, { ...d, strip: st }, z, mine).ok)) z -= .05; return z; }; let z = size(0), st = 0;
   if (WEB) { const a = size(QB), b = size(8); if (a >= 8.2 || a >= b - .15) { z = a; st = QB; } else { z = b; st = 8; } } d = { ...d, strip: st };
   const pages = [], sizes = d.cases.map(() => z);
-  d.cases.forEach(c => { pages.push(casePage(c, d, z, mine).page); const rf = c.ref || d.ref; if (mine && (rf.length || c.peds.length)) pages.push(caseRef({ ref: rf }, c.peds)); });
+  d.cases.forEach(c => { pages.push(casePage(c, d, z, mine).page); const rf = c.ref || d.ref; if (mine && (rf.length || c.peds.length)) pages.push(caseRef({ ref: rf, rn: d.rn }, c.peds)); });
   return { pages, sizes };
 }
 
