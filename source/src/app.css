@@ -264,3 +264,8 @@ ul.has{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}ul
 .grid{align-items:start}.bf{align-items:stretch;gap:10px}.bf>button{padding:10px 14px}.grid .f>label{display:grid}
 .dsu{list-style:none;margin:0;padding:0;display:grid}.ds{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:3px;grid-template-columns:minmax(0,1fr) auto;align-items:baseline}.ds p{margin:0;grid-column:1/-1}.ds[hidden]{display:none}.dst{font-size:13px;font-weight:700;border:1.5px solid var(--line);border-radius:6px;padding:1px 7px}.dst.sD,.dst.sP{border-color:var(--ink)}.dst.sD{background:var(--ink);color:var(--bg)}
 #casebar{display:flex;align-items:center}#casebar #cases{flex:1 1 auto;min-width:0}#clrall{flex:none;margin:2px 16px 0 8px}#clrall[hidden]{display:none}#exnote{justify-content:space-between}#exnote .mini{text-decoration:none;background:var(--bg);flex:none;margin:4px 0}.clrl{margin:0 0 14px;padding-inline-start:24px;display:grid;gap:4px;overflow-wrap:anywhere}.ipt{flex:none;display:grid;gap:6px;padding-block:8px}
+
+/* 6.16: how to choose, beside the option */
+#tipbox p{white-space:pre-line}
+.dx>summary .i{flex:none;margin-inline-start:-2px}
+.dn{margin:8px 0 0}
