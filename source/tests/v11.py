@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg.click('#steps [data-a="step:sheets"]');J("()=>{window.__o=[]}");pg.click('[data-a="mail:1"]');ok('asks for the address once',pg.locator('#mvia').count()==1);pg.screenshot(path=f'/tmp/s11-{W}-mail.png');pg.fill('#ans','me@example.com');pg.select_option('#mvia','gmail')
     with pg.expect_download() as d: pg.click('#dbody .go')
     ok('PDF saved',d.value.suggested_filename.endswith('.pdf'));o=J("__o");ok('mail opens addressed to me, nothing from the plan in the link',len(o)==1 and 'mail.google.com' in o[0] and 'me%40example.com' in o[0] and 'chole' not in o[0].lower(),o)
-    with pg.expect_download() as d: pg.click('[data-a="mail:0"]')
+    with pg.expect_download() as d: (pg.click('.pcard [data-a="pv:0"]'),pg.click('[data-a="mail:0"]'))
     ok('next time it is one tap',len(J("__o"))==2);pg.screenshot(path=f'/tmp/s11-{W}-sheets.png',full_page=True)
     pg.wait_for_timeout(500);pg.reload();pg.wait_for_timeout(300);ok('address stays on the device',J("__map.S.ui.mail?.to")=='me@example.com')
     r=J("[...document.querySelectorAll('#form button,#form select')].filter(e=>e.offsetParent&&!/(^| )(i|pm)( |$)/.test(e.className)).filter(e=>{const r=e.getBoundingClientRect();return r.right>innerWidth+1||e.scrollWidth>e.clientWidth+1}).map(e=>e.dataset.a||e.id)");ok('fits',not r,r);ok('no errors',not er,er);b.close()

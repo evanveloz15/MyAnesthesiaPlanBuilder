@@ -135,7 +135,7 @@ dialog{border:0;border-radius:14px;padding:0;width:min(640px,calc(100vw - 24px))
 .seg:disabled{opacity:.5;cursor:default}
 [data-size=large] #form,[data-size=large] #dbody{zoom:1.14}
 /* browser print: just the sheets */
-@media print{header,section[aria-label=Notices],#stick,#bar,footer,#toast,dialog{display:none!important}body{padding:0;background:#fff}[data-step=sheets] #form>*:not(#mainprev){display:none!important}#wrap,#form{display:block!important;padding:0;max-width:none}.sheet{border:0;box-shadow:none;margin:0;break-after:page}.warn{display:none}}
+@media print{header,section[aria-label=Notices],#stick,#bar,footer,#toast,dialog{display:none!important}body{padding:0;background:#fff}[data-step=sheets] #form>*:not(.pgrid),.pcard,.pprev h3{display:none!important}.pgrid{display:block!important}#wrap,#form{display:block!important;padding:0;max-width:none}.sheet{border:0;box-shadow:none;margin:0;break-after:page}.warn{display:none}}
 .gd+.dayc{margin-top:0}
 @media(max-width:699px){.gd p{flex-basis:100%}.gd button{min-height:40px}.gd{padding-bottom:4px}.hl .tools>*{flex:1 1 auto;justify-content:center}}
 @media(max-width:360px){.seg2 .seg{padding:0 6px;font-size:14px}}
@@ -253,3 +253,10 @@ ul.has{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}ul
 .tools>.i,.hd>.i{align-self:center}.tools>.i{margin:0 4px 0 0}
 /* narrow phones: let each button take the width of its own word, and stack a long pair */
 @media(max-width:360px){.seg2 .seg,.par .seg,.f .seg{flex:1 1 auto;padding-inline:3px}.bf{flex-wrap:wrap;gap:10px}.bf>button{flex:1 1 auto;max-width:100%;white-space:normal}.sec>summary{flex-wrap:wrap}.sec>summary b{white-space:normal;min-width:0;max-width:100%}}
+
+/* Sheets page: choose, save, and see the result side by side */
+.pgrid{display:grid;gap:18px}.pcard{display:grid;gap:16px;align-content:start;border:1.5px solid var(--line);border-radius:14px;padding:16px;min-width:0}.pcard .fmt{grid-template-columns:repeat(2,minmax(0,1fr))}.pcard .big{padding:10px 12px}.pcard .big b{font-size:17px}.pcard .outs{grid-template-columns:minmax(0,1fr);gap:8px}.pcard .outs>.tools{background:none;padding:0;display:flex;flex-wrap:wrap;gap:8px}.pcard .outs .go,.pcard .outs .mini{margin:0}.pcard .outs .go{flex:1 1 100%}.pcard .outs .mini{flex:1 1 auto;justify-content:center;text-align:center}.pcard .outs>span{font-size:inherit;color:inherit}.pprev{min-width:0}.pprev h3{margin:0 0 8px;font-size:16px}
+@media(min-width:1000px){.pgrid{grid-template-columns:minmax(0,400px) minmax(0,1fr)}.pcard{position:sticky;top:112px;align-self:start;max-height:calc(100vh - 200px);overflow:auto}}
+.ipw{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding-inline-end:12px}.ipw:hover{border-color:var(--fill)}.ipw .ip{border:0;flex:1;min-width:0}.ipw>.mini{flex:none}.rcl .lr{flex-wrap:wrap}.rcl .lr>button:first-child{flex:1 1 220px}
+.th{display:flex;gap:6px;align-items:flex-start;margin-bottom:6px}.th img{display:block;min-width:0;flex:0 1 48%;width:48%;height:auto;background:#fff;border:1px solid var(--line);border-radius:3px}.pcard .wp summary{flex-wrap:wrap}.pcard .wp summary span{flex-basis:100%;white-space:normal;font-size:14px}.pcard .wp{position:relative}.rbx summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700}.rbx summary small{font-weight:400;color:var(--soft)}.pday{margin-top:-6px}
+.pcard .wp>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:8px 0}.pcard .wp>summary span{grid-column:1;grid-row:2}.pcard .wp>summary::after{grid-column:2;grid-row:1}

@@ -9,15 +9,16 @@ with sync_playwright() as p:
         b=p.webkit.launch() if eng=='webkit' else p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=b.new_page(viewport={'width':390,'height':844},accept_downloads=True);er=[];pg.on('pageerror',lambda e:er.append(str(e)));J=pg.evaluate;print(eng)
         pg.goto('http://127.0.0.1:8123/dist/site/index.html#new');pg.wait_for_timeout(300);pg.click('#menu');pg.click('#dbody [data-a=example]');pg.click('#bar [data-a=create]');pg.wait_for_timeout(300)
         def save(m,n):
-            with pg.expect_download() as d: pg.click(f'.outs [data-a="save:{m}"]')
+            with pg.expect_download() as d: (pg.click(f'.pcard [data-a="pv:{m}"]'),pg.click(f'.outs [data-a="save:{m}"]'))
             d.value.save_as(O+n);return subprocess.run(['pdftotext','-raw',O+n,'-'],capture_output=True,text=True).stdout
         pages=lambda:J('__map.build(true).pages.length')
         ok('closed by default, no extra taps',not J("document.querySelector('.wp').open") and pages()==2);pg.screenshot(path=O+eng+'-wp0.png')
         pg.click('.wp summary');pg.wait_for_timeout(100);pg.screenshot(path=O+eng+'-wp1.png',full_page=True)
         pg.click('[data-a="ref:auto"]');pg.wait_for_timeout(150);on=J("[...document.querySelectorAll('[data-a^=rbox][aria-pressed=true]')].map(e=>e.textContent.toUpperCase())");print('  auto:',on);ok('auto picks the right boxes','REVERSAL' in on and 'SHOULDER / BEACH CHAIR' in on and 'EMERGENCIES' in on and 'KEY' not in on)
         pg.click('[data-a="ref:none"]');t=save(1,'w-none.pdf');ok('none = one page',pages()==1 and 'NEUROMUSCULAR' not in t)
+        pg.click('.rbx summary')
         for h in('Push-dose pressors','Emergencies'): pg.click(f'.wpb .chip.sm:text-is("{h}")')
-        t=save(1,'w-two.pdf');ok('two boxes go on the front',pages()==1 and 'PUSH-DOSE PRESSORS' in t and 'dantrolene' in t and 'REVERSAL' not in t);ok('says so','on the front' in pg.inner_text('.outs'),pg.inner_text('.outs'))
+        t=save(1,'w-two.pdf');ok('two boxes go on the front',pages()==1 and 'PUSH-DOSE PRESSORS' in t and 'dantrolene' in t and 'REVERSAL' not in t);ok('says so','on the front' in pg.inner_text('.ver'),pg.inner_text('.ver'))
         ok('senior copy has no drugs','PUSH-DOSE PRESSORS' not in save(0,'w-sen.pdf'))
         pg.click('[data-a="sec:recheck"]');pg.click('[data-a="sec:big"]');t=save(1,'w-sec.pdf');ok('sections off','RECHECK' not in t and 'PATIENT SUMMARY' not in t and 'SUMMARY' not in t and 'CONTINGENCY PLAN' in t);ok('text copy follows','RECHECK' not in J('__map.asText(true)'));ok('typed data kept',J("Object.keys(__map.S.days[__map.S.cur].cases[0].v.recheck.c).length")>0)
         ok('panel stays open',J("document.querySelector('.wp').open"));pg.wait_for_timeout(400);pg.reload();pg.wait_for_timeout(300);ok('remembered after reload',J("__map.S.ui.pr.sec.join()")=='recheck,big' and pages()==1);pg.click('#steps [data-a="step:sheets"]')

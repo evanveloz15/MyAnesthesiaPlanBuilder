@@ -1,4 +1,4 @@
-global.window={};eval(require('fs').readFileSync('/home/claude/map/src/data.js','utf8'));const w=window,T=w.SHARED_DEFAULT,B=b=>T.boxes.find(x=>x.id==b),C=(b,c)=>B(b)?.chips.find(x=>x.id==c),U=s=>s.replace(/_/g,' ');let bad=[];
+global.window={};for(const f of['data','procs'])eval(require('fs').readFileSync('/home/claude/map/src/'+f+'.js','utf8'));const w=window,T=w.SHARED_DEFAULT,B=b=>T.boxes.find(x=>x.id==b),C=(b,c)=>B(b)?.chips.find(x=>x.id==c),U=s=>s.replace(/_/g,' ');let bad=[];
 for(const b of T.boxes){const s=new Set();b.chips.forEach(c=>{if(s.has(c.id))bad.push('dup '+b.id+':'+c.id);s.add(c.id)})}
 for(const[k,to]of w.LINKS){const[b,c,n]=k.split(':');if(!C(b,c)||n&&!C(b,c).o.includes(n))bad.push('from '+k);for(const x of to.split(' ')){const[b,c,p]=x.split(':');if(!C(b,c)||p&&!C(b,c).o.includes(U(p)))bad.push('to '+x)}}
 for(const[k,s]of Object.entries(w.STARTERS))for(const[b,l]of Object.entries(s.c))for(const x of l){const[c,p]=x.split('~');if(!C(b,c)||p&&!p.split(';').every(q=>C(b,c).o.includes(q)))bad.push('start '+k+' '+b+':'+x)}
