@@ -28,6 +28,6 @@ with sync_playwright() as p:
         r=case({'age':'50','sex':'M','wt':'80','ht':'180'},{'endo':{'t':'','c':{'ckd':{'l':'CKD','d':'','k':[]}}}});ok('CKD lowers ketorolac',val('Ketorolac')=='15 mg')
         case({'wt':'80'});ok('no age: no amounts',pg.locator('.cd').count()==0 and 'Enter an age' in pg.inner_text('#dbody'));pg.click('[data-a=cdgo]');pg.wait_for_timeout(150);ok('goes to the Case step',pg.locator('#cf-age').is_visible())
         case({'age':'40'});ok('no weight: no amounts',pg.locator('.cd').count()==0 and 'a weight' in pg.inner_text('#dbody'))
-        pg.keyboard.press('Escape');J("document.querySelector('[data-a=calc]').click()");pg.wait_for_timeout(100);ok('calculators link to it',pg.locator('#dbody [data-a=casedoses]').count()==1);ok('page fits',J("document.documentElement.scrollWidth<=innerWidth"));ok('no errors',not er,er);pg.close()
+        pg.keyboard.press('Escape');J("document.querySelector('[data-a=toolbox]')?.click();document.querySelector('[data-a=calc]').click()");pg.wait_for_timeout(100);ok('calculators link to it',pg.locator('#dbody [data-a=casedoses]').count()==1);ok('page fits',J("document.documentElement.scrollWidth<=innerWidth"));ok('no errors',not er,er);pg.close()
     b.close()
 print('fails',bad[0])

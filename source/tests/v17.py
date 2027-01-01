@@ -34,7 +34,7 @@ with sync_playwright() as p:
         pg.fill('#dsq','rocuronium');pg.wait_for_timeout(100);t=pg.inner_text('#dbody');ok('search opens the group','FDA label, rev.' in t and ('off label' in t or not TEEN));pg.locator('#dsq').scroll_into_view_if_needed();pg.screenshot(path=f'/tmp/s17-{W}-find.png')
         pg.click('[data-a=doserr]');ok('error report opens',pg.locator('#fbt').count()==1);pg.click('#dclose')
         for a in('calc','crisis'):
-            J(f"document.querySelector('[data-a={a}]').click()");pg.wait_for_timeout(100);ok(a+' links to sources',pg.locator('#dbody [data-a=doses]').count()>=1);pg.click('#dclose')
+            J(f"document.querySelector('[data-a=toolbox]')?.click();document.querySelector('[data-a={a}]').click()");pg.wait_for_timeout(100);ok(a+' links to sources',pg.locator('#dbody [data-a=doses]').count()>=1);pg.click('#dclose')
         ok('no errors',not er,er)
         if W==390:
             # edited reference never claims the check; an old untouched one is refreshed

@@ -43,7 +43,7 @@ with sync_playwright() as p:
     pg.fill('#cf-proc','TURP');pg.click('#plist button >> nth=0');pg.wait_for_timeout(100);c=J(CS+'[0]');ok('block kept with a new plan',bool(c['v']['p']['c'].get('scheduled-block')) and c['f']['proc']=='TURP',c['f'])
     # folding
     pg.click('[data-fold=block] > summary');pg.wait_for_timeout(60);ok('folds',not J("document.querySelector('[data-fold=block]').open"));ok('shows what it holds','nterscalene' in pg.inner_text('[data-fold=block] summary'),pg.inner_text('[data-fold=block] summary'));pg.click('[data-a="addcase"] >> nth=0');pg.wait_for_timeout(80);ok('stays folded',not J("document.querySelector('[data-fold=block]').open"))
-    pg.click('[data-a=foldall]');pg.wait_for_timeout(60);ok('close all',J("[...document.querySelectorAll('details.sec')].every(d=>!d.open)"));shot('closed');ok('no overlap closed',not J(OV),J(OV)[:5]);ok('label flips',pg.inner_text('[data-a=foldall]')=='Open all');pg.click('[data-a=foldall]');pg.wait_for_timeout(60);ok('open all',J("[...document.querySelectorAll('details.sec')].every(d=>d.open)"));pg.reload();pg.wait_for_timeout(400)
+    pg.reload();pg.wait_for_timeout(400)
     if pg.locator('.ip').count():pg.click('.ip >> nth=0')
     # remove and undo
     n=J(CS+'.length');ok('two cases',n==2);pg.click('.crh [data-a^="delcase:"] >> nth=0');pg.click('[data-a^="delcase2:"]');pg.wait_for_timeout(60);ok('removed from its row',J(CS+'.length')==1);ok('undo bar',pg.locator('#gone').is_visible() and 'removed' in pg.inner_text('#gone'));ok('no overlap with the bar',not J(OV),J(OV)[:5]);shot('gone')

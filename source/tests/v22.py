@@ -15,8 +15,10 @@ with sync_playwright() as p:
         pg.click('[data-a=menu]');q=J("""()=>[...document.querySelectorAll('#dbody button')].filter(e=>e.scrollWidth>e.clientWidth+1||[...e.children].some(c=>{const r=c.getBoundingClientRect(),z=e.getBoundingClientRect();return r.right>z.right+1||r.bottom>z.bottom+1})).map(e=>e.innerText)""");ok('menu text stays inside its buttons',not q,q);pg.click('#dclose')
         for s,want in(('plan',('casedoses','refview','calc','crisis')),('patient',('medlist','calc','crisis'))):
             J("s=>{__map.S.ui.step=s;dispatchEvent(new Event('pagehide'))}",s);pg.reload();pg.wait_for_timeout(250)
-            for a in want:ok(f'{s}: {TOOLS[a]}',pg.locator(f'.find [data-a={a}]').inner_text()==TOOLS[a])
-            pg.click('[data-a="tip:tools"]');pg.wait_for_timeout(80);ok(f'{s}: i explains the tools first',all(x in pg.inner_text('#tipbox') for x in('Home medication guide','Doses for this case','Quick Reference')));pg.keyboard.press('Escape')
+            pg.click('.find [data-a=toolbox]') if s!='wrap' else pg.click('[data-a=menu]');pg.wait_for_timeout(80)
+            for a in TOOLS:ok(f'{s}: {TOOLS[a]}',pg.locator(f'#dbody [data-a={a}] b').inner_text()==TOOLS[a])
+            pg.keyboard.press('Escape');pg.wait_for_timeout(60)
+            pg.keyboard.press('Escape')
         T=J("document.documentElement.innerHTML.replace(/<script[\\s\\S]*?<\\/script>/g,'')");ok('old names gone',not any(x in T for x in('Reference sheet','drug reference','Emergency reference')));ok('page fits',J("document.documentElement.scrollWidth<=innerWidth"));ok('no errors',not er,er);pg.close()
     # sources are named, never 'textbook' or 'one trial'
     pg=b.new_page(viewport={'width':390,'height':900});pg.goto('http://127.0.0.1:8123/dist/site/index.html');pg.wait_for_timeout(300)

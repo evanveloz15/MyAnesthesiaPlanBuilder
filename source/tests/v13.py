@@ -11,16 +11,16 @@ with sync_playwright() as p:
     fits=lambda s='dialog #dbody':pg.evaluate("s=>{const e=document.querySelector(s);return !e||e.scrollWidth<=e.clientWidth+1}",s)
     wide=lambda:pg.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth+1")
     pg.goto(U);pg.wait_for_timeout(500)
-    t=pg.inner_text('#form');ok('home words','Your judgment, organized' in t and 'No AI in your plan' in t and 'customizable starting plan' in t and 'default plan' not in t.lower(),t[:500]);ok('home fits',wide());pg.screenshot(path=f'/tmp/s13-{W}-home.png',full_page=True)
+    t=pg.inner_text('#form');ok('home words','You make every decision' in t and 'No AI in your plan' in t and 'customizable starting plan' in t and 'default plan' not in t.lower(),t[:500]);ok('home fits',wide());pg.screenshot(path=f'/tmp/s13-{W}-home.png',full_page=True)
     if W<900:
         a=pg.inner_html('.hs span.hs-p');pg.click('[data-a="herov:1"]');pg.wait_for_timeout(200);ok('picture switches',a!=pg.inner_html('.hs span.hs-p'));pg.screenshot(path=f'/tmp/s13-{W}-home2.png')
     # tips: click and hover
-    pg.click('[data-a="tip:learn"]');ok('tip on click',pg.is_visible('#tipbox') and 'What changes' in pg.inner_text('#tipbox'));bx=pg.locator('#tipbox').bounding_box();ok('tip inside screen',bx['x']>=0 and bx['x']+bx['width']<=W);pg.keyboard.press('Escape');ok('esc closes tip',not pg.is_visible('#tipbox'))
-    pg.mouse.move(2,2);pg.hover('[data-a="tip:learn"]');pg.wait_for_timeout(100);ok('tip on hover',pg.is_visible('#tipbox'));pg.mouse.move(2,2);pg.wait_for_timeout(100);ok('hover away closes',not pg.is_visible('#tipbox'))
     # learning mode
     pg.click('[data-a="learn:1"]');pg.wait_for_timeout(200)
     if pg.locator('[data-a=agree]:visible').count():pg.click('[data-a=agree]')
     pg.wait_for_timeout(300);ok('learning bar','Learning mode.' in pg.inner_text('#form'));ok('no starting plan fold',pg.locator('[data-fold=plan]').count()==0)
+    pg.click('[data-a="tip:learn"]');ok('tip on click',pg.is_visible('#tipbox') and 'What changes' in pg.inner_text('#tipbox'));bx=pg.locator('#tipbox').bounding_box();ok('tip inside screen',bx['x']>=0 and bx['x']+bx['width']<=W);pg.keyboard.press('Escape');ok('esc closes tip',not pg.is_visible('#tipbox'))
+    pg.mouse.move(2,2);pg.hover('[data-a="tip:learn"]');pg.wait_for_timeout(100);ok('tip on hover',pg.is_visible('#tipbox'));pg.mouse.move(2,2);pg.wait_for_timeout(100);ok('hover away closes',not pg.is_visible('#tipbox'))
     pg.fill('#cf-proc','Laparoscopic cholecystectomy');pg.wait_for_timeout(300);pg.keyboard.press('Enter');pg.wait_for_timeout(300);pg.fill('#cf-age','58');pg.fill('#cf-wt','90');pg.wait_for_timeout(200)
     st=pg.evaluate("()=>{const S=__map.S,c=S.days[S.cur].cases[0];return [c.st,c.f.pos||'',Object.values(c.v).some(v=>Object.keys(v.c||{}).length),c.f.proc]}");ok('nothing filled in',not st[0] and not st[1] and not st[2] and 'chole' in st[3].lower(),st)
     pg.evaluate("document.querySelector('[data-a=\"step:patient\"]').click()");pg.wait_for_timeout(300)

@@ -24,7 +24,7 @@ with sync_playwright() as p:
         undo();ok('undo brings back all',J(CS+'.length')==3 and J(CS+'[2].v.i.t')=='note a2')
         J("document.querySelector('#clrall').click()");pg.click('[data-a^=clrall2]');pg.reload();pg.wait_for_timeout(400);ok('stays cleared after reload','note a' not in J("JSON.stringify(localStorage)") and J("__map.S.days.b.cases.length")==2)
         # one case
-        seed([['a',1,1]]);ok('one clear button for one case',pg.inner_text('#clrall')=='Clear' and pg.locator('[data-a=clearcase]').count()==0);pg.click('#clrall');ok('asks for one','Clear this case?' in pg.inner_text('#dbody') and pg.locator('[data-a=clearcase2]').count()==0);pg.click('[data-a^=clrall2]');ok('one cleared',not J(CS+'[0].f.proc'))
+        seed([['a',1,1]]);J("document.querySelector('[data-a=\"step:case\"]').click()");pg.wait_for_timeout(100);ok('one clear button for one case',pg.locator('.caseh [data-a=clrall]').inner_text()=='Clear' and pg.locator('[data-a=clearcase]').count()==0 and not pg.locator('#casebar').is_visible());pg.click('.caseh [data-a=clrall]');ok('asks for one','Clear this case?' in pg.inner_text('#dbody') and pg.locator('[data-a=clearcase2]').count()==0);pg.click('[data-a^=clrall2]');ok('one cleared',not J(CS+'[0].f.proc'))
         # a past day still open at the top
         seed([['old',-1,2]]);J("document.querySelector('#clrall').click()");pg.click('[data-a^=clrall2]');ok('past day replaced by a new one',J("!__map.S.days.old") and J(CS+'.length')==1);undo();ok('and undo',J("__map.S.days.old.cases.length")==2)
         # home
