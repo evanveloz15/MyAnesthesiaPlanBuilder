@@ -25,7 +25,7 @@ with sync_playwright() as p:
     pg.reload();pg.wait_for_timeout(300);ok('reload keeps work',pg.input_value('#cf-age')=='65')
     # child
     C('[data-a="addcase"]');pg.fill('#cf-proc','Tonsillectomy');pg.keyboard.press('Escape');pg.fill('#cf-age','12');pg.fill('#cf-wt','40');C('[data-a="sex:M"]');pd=J("__map.model().peds[0]");ok('child box',pd[0].startswith('CASE') and any('160' not in x and 'max 150' in x for x in pd[1]),pd);print('\n'.join('   '+x for x in pd[1]))
-    st('plan');C('[data-a="open:i"]');C('[data-a="chip:i:propofol"]');C('[data-a="opt:i:propofol:#2"]');ok('12 y and 40 kg gets amounts',J("__map.model().cases.find(c=>c.proc=='Tonsillectomy').boxes.find(b=>b.title.startsWith('I ')).l[0]")=='Propofol 80 mg (2 mg/kg)')
+    st('plan');C('[data-a="open:i"]');C('[data-a="chip:i:propofol"]');C('[data-a="opt:i:propofol:=propofol"]');ok('12 y and 40 kg gets amounts',J("__map.model().cases.find(c=>c.proc=='Tonsillectomy').boxes.find(b=>b.title.startsWith('I ')).l[0]")=='Propofol 100–120 mg (2.5–3 mg/kg)')
     st('sheets');pg.wait_for_timeout(300);pg.locator('#picbox').scroll_into_view_if_needed();pg.screenshot(path=O+'u-sheets.png');C('[data-a="copytext"]');ok('copy text','CASE 1' in J("navigator.clipboard.readText()"))
     with pg.expect_download() as d: C('.outs [data-a="save:1"]')
     d.value.save_as(O+'peds.pdf')

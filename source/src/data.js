@@ -538,6 +538,7 @@ code-status-limits@@DNR or code status limits | suspended for surgery; limited; 
 +Recruitment maneuvers
 +map-goal@@MAP goal | ≥65; ≥75; ≥85; within 20% of baseline
 +Fentanyl boluses
++morphine-intraop@@Morphine
 +hydromorphone-intraop@@Hydromorphone | 0.2–0.5 mg
 +sufentanil@@Sufentanil infusion
 +ketamine-infusion@@Ketamine infusion | 0.1–0.3 mg/kg/h
@@ -757,7 +758,7 @@ window.DOSRC = [["Induction",[["Propofol","1.5–2.5 mg/kg; elderly or frail 1�
 ["Milrinone","0.375–0.75 mcg/kg/min","L","","FDA label, rev. Nov 2026"],
 ["Nitroglycerin","5–200 mcg/min","P","The label supports starting at 5. The upper end has no matched source yet.","FDA label, rev. Dec 2026"]]],
 ["Pain, shivering and wake-up",[["Fentanyl during the case","25–50 mcg","L","Label: 25–100 mcg as needed.","FDA label, rev. Oct 2026"],["Hydromorphone","0.2–0.4 mg","L","Label: 0.2–1 mg to start.","FDA label, rev. Jul 2026"],
-["Ketorolac","30 mg; 15 mg if 65 or older, kidney disease or under 50 kg","L","Label: age 17 and up.","FDA label, rev. Nov 2026"],
+["Acetaminophen IV","1,000 mg every 6 h; under 50 kg 15 mg/kg, max 750 mg","L","Max 4 g a day; under 50 kg 75 mg/kg a day.","FDA label, read Jan 2027"],["Ketorolac","30 mg; 15 mg if 65 or older, kidney disease or under 50 kg","L","Label: age 17 and up.","FDA label, rev. Nov 2026"],
 ["Ketamine","0.1–0.3 mg/kg","O","","ASRA, AAPM and ASA consensus, 2018"],
 ["Meperidine for shivering","12.5–25 mg","P","Not on the label.",""],
 ["Dexmedetomidine for wake-up","0.25–1 mcg/kg over 10 min","O","Label covers sedation, not wake-up.","Front Pharmacol, 2019 (children); published adult trials"]]],
@@ -772,18 +773,6 @@ window.DOSRC = [["Induction",[["Propofol","1.5–2.5 mg/kg; elderly or frail 1�
 ["Dextrose 50%","25 mL for glucose under 70","P","",""]]],
 ["Antibiotics",[["Cefazolin","2 g; 3 g at 120 kg or more","L","","FDA label, rev. Jul 2025; ASHP/IDSA, 2013"],
 ["Cefoxitin, clindamycin, vancomycin","2 g; 900 mg; 15 mg/kg over at least 60 min","O","Surgical prevention guideline doses.","ASHP/IDSA, 2013"]]],
-["Ages 12 to 17, at least 40 kg",[["Fentanyl","mcg shown, capped at 100","L","Label: ages 2 to 12 start at 2–3 mcg/kg; adults 50–100 mcg.","FDA label, rev. Oct 2026"],
-["Propofol","mg shown; standard dose 2.5 mg/kg to age 16","L","Label, ages 3 to 16, ASA I–II: 2.5–3.5 mg/kg. Lower for ASA III–IV. Fentanyl with propofol can cause serious bradycardia.","FDA label, rev. Sep 2026"],
-["Etomidate","mg shown","L","Label: same dose as adults above age 10.","FDA label, rev. Dec 2026"],
-["Rocuronium","mg shown","D","Label: 0.6 mg/kg. Not recommended for RSI under 18, so 1–1.2 is off label.","FDA label, rev. Sep 2026"],
-["Succinylcholine","mg shown for 1 mg/kg only","L","Label: 1 mg/kg in adolescents, for emergency airway use only. Risk of hyperkalemic cardiac arrest.","FDA label, rev. Dec 2025"],
-["Vecuronium","mg shown","L","Label: ages 10 to 16, same dose as adults.","FDA label, rev. Aug 2026"],
-["Dexmedetomidine","mcg shown","O","Precedex label, ages 2 to under 18: 2 mcg/kg over 10 min for procedural sedation. Wake-up use is off label.","Precedex label, read Dec 2026"],
-["Lidocaine IV","mg shown","O","","Morgan & Mikhail, 7th ed."],
-["Ketamine","mg shown from age 16","L","Label: not established under 16, so only mg/kg is shown at 12 to 15.","FDA label, rev. Dec 2026"],
-["Ondansetron","4 mg over 40 kg","L","","FDA label, rev. Nov 2026"],
-["Cefazolin","2 g at 50 kg or more","L","Label, ages 10 to 17: 1 g under 50 kg, 2 g from 50 to under 120 kg.","FDA label, B. Braun, rev. Mar 2025"],
-["Cisatracurium, esmolol, methohexital","mg/kg only","O","The label does not establish IV use at this age, so no amount is calculated.","FDA labels"]]],
 ["Weight-based emergency box, under 18",[["Resuscitation doses and shocks","epinephrine 0.01 mg/kg; atropine 0.02 mg/kg, 0.1–0.5 mg; 2, then 4 J/kg","O","","AHA pediatric advanced life support, 2025"],
 ["Succinylcholine IM","4 mg/kg, max 150 mg","L","","FDA label, rev. Dec 2025"],
 ["Local anesthetic, dantrolene and lipid","same limits as above","O","","See the adult rows"]]]];
@@ -798,34 +787,67 @@ window.CASED = [
   ['Paralysis', [
     ['Rocuronium', .6, .6, 'mg/kg', 5, { iw: 1 }, ''], ['Rocuronium, RSI', 1, 1.2, 'mg/kg', 5, { iw: 1 }, ''], ['Rocuronium, redose', .1, .2, 'mg/kg', 5, { iw: 1 }, 'Guide by twitches'], ['Succinylcholine', 1, 1.5, 'mg/kg', 10, { aw: 1 }, ''], ['Vecuronium', .1, .1, 'mg/kg', 1, { iw: 1 }, ''], ['Cisatracurium', .15, .2, 'mg/kg', 1, { iw: 1 }, '']]],
   ['Analgesia', [
-    ['Fentanyl, during the case', 25, 50, 'mcg', 0, {}, ''], ['Hydromorphone', .2, .4, 'mg', 0, {}, ''], ['Ketamine, analgesic', .1, .3, 'mg/kg', 5, {}, ''], ['Ketorolac', 0, 0, 'ket', 0, {}, 'Only if the surgeon agrees']]],
+    ['Fentanyl, during the case', 25, 50, 'mcg', 0, {}, ''], ['Hydromorphone', .2, .4, 'mg', 0, {}, ''], ['Ketamine, analgesic', .1, .3, 'mg/kg', 5, {}, ''], ['Ketorolac', 0, 0, 'ket', 0, {}, 'Only if the surgeon agrees'], ['Acetaminophen IV', 15, 15, 'mg/kg', 10, { aw: 1, cap: 750, fx: [50, 1000] }, 'Every 6 h. Max 4 g a day, or 75 mg/kg a day under 50 kg']]],
   ['Maintenance infusions', [
-    ['Propofol, TIVA', 100, 200, 'mcg/kg/min', 1, { c: 10 }, ''], ['Propofol, sedation', 25, 75, 'mcg/kg/min', 1, { c: 10 }, ''], ['Remifentanil, general anesthesia', .05, .2, 'mcg/kg/min', 1, { ib: 1, mcg: 1 }, ''], ['Dexmedetomidine', .2, .7, 'mcg/kg/h', 1, { c: 4, mcg: 1 }, 'After 0.5–1 mcg/kg over 10 min'], ['Ketamine', .1, .3, 'mg/kg/h', 1, {}, ''], ['Lidocaine', 0, 1.5, 'mg/kg/h', 1, { ib: 1 }, 'After up to 1.5 mg/kg over 10 min. Max 24 h; not within 4 h of a block'], ['Rocuronium', 10, 12, 'mcg/kg/min', 1, { iw: 1 }, 'Guide by twitches']]],
+    ['Propofol, TIVA', 100, 200, 'mcg/kg/min', 1, { c: 10 }, ''], ['Propofol, sedation', 25, 75, 'mcg/kg/min', 1, { c: 10 }, ''], ['Remifentanil, general anesthesia', .05, .2, 'mcg/kg/min', 1, { ib: 1, mcg: 1 }, ''], ['Dexmedetomidine', .2, .7, 'mcg/kg/h', 1, { c: 4, mcg: 1 }, 'After 0.5–1 mcg/kg over 10 min'], ['Ketamine infusion', .1, .3, 'mg/kg/h', 1, {}, ''], ['Lidocaine infusion', 0, 1.5, 'mg/kg/h', 1, { ib: 1 }, 'After up to 1.5 mg/kg over 10 min. Max 24 h; not within 4 h of a block'], ['Rocuronium infusion', 10, 12, 'mcg/kg/min', 1, { iw: 1 }, 'Guide by twitches']]],
   ['Reversal', [
-    ['Sugammadex, 2 or more twitches', 2, 2, 'mg/kg', 10, { aw: 1 }, ''], ['Sugammadex, deep block', 4, 4, 'mg/kg', 10, { aw: 1 }, 'Post-tetanic count 1–2'], ['Sugammadex, immediate', 16, 16, 'mg/kg', 10, { aw: 1 }, 'After an RSI dose of rocuronium'], ['Neostigmine', .03, .07, 'mg/kg', .5, { aw: 1, cap: 5 }, 'With glycopyrrolate 0.2 mg per 1 mg. Shallow block only']]]
+    ['Sugammadex, 2 or more twitches', 2, 2, 'mg/kg', 10, { aw: 1 }, ''], ['Sugammadex, deep block', 4, 4, 'mg/kg', 10, { aw: 1 }, 'Post-tetanic count 1–2'], ['Sugammadex, immediate', 16, 16, 'mg/kg', 10, { aw: 1 }, 'After an RSI dose of rocuronium'], ['Neostigmine', .03, .07, 'mg/kg', .5, { aw: 1, cap: 5 }, 'Shallow block only'], ['Glycopyrrolate, with neostigmine', .006, .014, 'mg/kg', .1, { aw: 1, cap: 1 }, '0.2 mg for each 1 mg of neostigmine']]]
 ];
 
-/* Ages 1 to 17. Shown only when PEDON is true in app.js: waits for an attending (claude/Pediatric dose review).
-   [drug, from age, to age (not included), low, high, unit, cap per dose, flags, note, source] */
+/* Ages 1 to 17, actual weight. Evidence and disagreements: claude/Pediatric dose review in the project. Not reviewed by an attending yet.
+   [drug, from age, to age (not included), low, high, unit, cap per dose, flags, note, sources]
+   Flags: s L label / D differs from label / O not on the label; c concentration; mcg amounts in mcg; k50 cap under 50 kg; fx [kg, fixed mg from that weight]; op opioid */
+window.PEDV = 'January 1, 2027';
 window.PEDD = [
+  ['Premedication', [
+    ['Midazolam by mouth', 1, 16, .25, .5, 'mg/kg', 20, { s: 'L' }, 'Usual dose 0.5 mg/kg, 20 to 30 min before', 'FDA label; Morgan & Mikhail, 7th ed., ch. 42; Perth Children\'s Hospital']]],
   ['Induction', [
-    ['Propofol', 3, 17, 2.5, 3.5, 'mg/kg', 0, {}, 'ASA I or II. Lower for ASA III or IV. Serious bradycardia has been reported with fentanyl', 'FDA label, rev. Sep 2026'],
-    ['Fentanyl', 2, 13, 2, 3, 'mcg/kg', 100, {}, '', 'FDA label, rev. Dec 2023'],
-    ['Lidocaine', 1, 18, 1, 1.5, 'mg/kg', 0, {}, '', 'Morgan & Mikhail, 7th ed.']]],
+    ['Propofol', 1, 17, 2.5, 3, 'mg/kg', 0, { s: 'L' }, 'Label allows up to 3.5. Use less for ASA III or IV, or with premedication or an opioid. Under 3 years is off label', 'FDA label; Br J Anaesth, 1992; Anesthesiology, 1991; Morgan & Mikhail, ch. 42'],
+    ['Propofol', 17, 18, 2, 2.5, 'mg/kg', 0, { s: 'L' }, 'Adult range', 'FDA label'],
+    ['Etomidate', 11, 18, .2, .3, 'mg/kg', 0, { s: 'L' }, 'Not well studied at 10 or under', 'FDA label; Anesth Analg, 2005; Morgan & Mikhail, ch. 42'],
+    ['Ketamine', 1, 18, 1, 2, 'mg/kg', 0, { s: 'O' }, 'Under 16 is off label', 'Morgan & Mikhail, ch. 42; FDA label (16 and up)'],
+    ['Fentanyl', 1, 18, 1, 3, 'mcg/kg', 100, { op: 1, s: 'L' }, 'Label: as low as 2 to 3 mcg/kg, ages 2 to 12. Bradycardia risk with propofol', 'FDA label; Morgan & Mikhail, ch. 42'],
+    ['Lidocaine', 1, 18, 1, 1.5, 'mg/kg', 0, { s: 'O' }, '', 'Anesth Analg meta-analysis, 2019; Morgan & Mikhail, ch. 42']]],
   ['Paralysis', [
-    ['Rocuronium', 1, 18, .45, .6, 'mg/kg', 0, {}, 'The label does not recommend it for RSI under 18', 'FDA label, rev. Oct 2026'],
-    ['Rocuronium, redose', 1, 18, .15, .15, 'mg/kg', 0, {}, 'At the third twitch, with sevoflurane or isoflurane', 'FDA label, rev. Oct 2026'],
-    ['Succinylcholine, emergency airway only', 1, 18, 1, 2, 'mg/kg', 0, {}, '2 mg/kg in small children, 1 mg/kg in older children and adolescents. Boxed warning: hyperkalemic cardiac arrest', 'FDA label']]],
+    ['Rocuronium', 1, 18, .6, .6, 'mg/kg', 0, { s: 'L' }, '0.45 is acceptable with sevoflurane', 'FDA label; Anaesthesia, 1997; Morgan & Mikhail, ch. 42'],
+    ['Rocuronium, RSI', 1, 18, .9, 1.2, 'mg/kg', 0, { s: 'D' }, 'The label does not recommend RSI use under 18. 0.9 matched succinylcholine in one trial; trials disagree on whether 0.6 is enough', 'Paediatr Anaesth, 2002; Br J Anaesth, 1996; Morgan & Mikhail, ch. 42'],
+    ['Rocuronium, redose', 1, 18, .1, .15, 'mg/kg', 0, { s: 'L' }, 'At the third twitch', 'FDA label'],
+    ['Succinylcholine IV', 1, 18, 1, 2, 'mg/kg', 0, { s: 'L' }, 'Emergency airway only. 2 mg/kg in small children, 1 mg/kg in older children and adolescents. Have atropine ready. Boxed warning: hyperkalemic cardiac arrest', 'FDA label; Morgan & Mikhail, ch. 42'],
+    ['Succinylcholine IM', 1, 18, 3, 4, 'mg/kg', 150, { s: 'L' }, 'Only with no IV access', 'FDA label; Morgan & Mikhail, ch. 42'],
+    ['Vecuronium', 1, 18, .1, .1, 'mg/kg', 0, { s: 'L' }, '', 'FDA label; Morgan & Mikhail, ch. 42'],
+    ['Cisatracurium', 2, 13, .1, .15, 'mg/kg', 0, { s: 'L' }, 'Not for RSI', 'FDA label; Morgan & Mikhail, ch. 42; J Clin Anesth, 2000']]],
   ['Analgesia', [
-    ['Acetaminophen IV', 2, 18, 15, 15, 'mg/kg', 1000, { k50: 750 }, 'Over 15 min, every 6 h. Max 75 mg/kg a day under 50 kg', 'FDA label'],
-    ['Morphine', 1, 18, .05, .05, 'mg/kg', 0, { op: 1 }, 'Starting dose, titrate', 'Children\'s Minnesota pain reference, 2025'],
-    ['Ketorolac IV, one dose', 2, 17, .5, .5, 'mg/kg', 15, {}, 'Only if the surgeon agrees. Off label under 17', 'CHEO parenteral manual']]],
+    ['Acetaminophen IV', 2, 13, 15, 15, 'mg/kg', 750, { s: 'L' }, 'Over 15 min, every 6 h. Max 75 mg/kg a day from all routes', 'FDA label; Morgan & Mikhail, ch. 42; two children\'s hospital guides'],
+    ['Acetaminophen IV', 13, 18, 15, 15, 'mg/kg', 750, { fx: [50, 1000], s: 'L' }, 'Over 15 min, every 6 h. Max 75 mg/kg a day under 50 kg, 4 g from 50 kg', 'FDA label; two children\'s hospital guides'],
+    ['Ketorolac', 2, 17, .5, .5, 'mg/kg', 15, { s: 'O' }, 'Only if the surgeon agrees. Evidence in children is very low quality (Cochrane, 2018)', 'Children\'s Minnesota, 2025; CHEO; Morgan & Mikhail, ch. 42'],
+    ['Ketorolac', 17, 18, .5, .5, 'mg/kg', 15, { fx: [50, 30], s: 'L' }, 'Only if the surgeon agrees', 'FDA label (17 and up)'],
+    ['Fentanyl, during the case', 1, 18, .5, 1, 'mcg/kg', 50, { op: 1, s: 'O' }, 'Titrate', 'Children\'s Minnesota, 2025; Morgan & Mikhail, ch. 42'],
+    ['Morphine', 1, 18, .05, .1, 'mg/kg', 4, { op: 1, s: 'O' }, 'Above 0.1 mg/kg, over half vomited in one study', 'Children\'s Minnesota, 2025; CHOC, 2024; Morgan & Mikhail, ch. 42; Anaesth Intensive Care, 2000'],
+    ['Hydromorphone', 1, 18, .01, .015, 'mg/kg', .5, { op: 1, s: 'O' }, 'About 5 to 7 times as potent as morphine', 'Children\'s Minnesota, 2025; CHOC, 2024; Paediatr Anaesth, 2020']]],
   ['Maintenance infusions', [
-    ['Propofol, first 30 min', 1, 17, 200, 300, 'mcg/kg/min', 0, { c: 10 }, '', 'FDA label, rev. Sep 2026'],
-    ['Propofol, after 30 min', 1, 17, 125, 150, 'mcg/kg/min', 0, { c: 10 }, 'Younger children may need more', 'FDA label, rev. Sep 2026'],
-    ['Remifentanil, start', 1, 13, .25, .25, 'mcg/kg/min', 0, { mcg: 1 }, 'Label range 0.05–1.3. Use 20 or 25 mcg/mL', 'FDA label'],
-    ['Rocuronium', 1, 18, 7, 10, 'mcg/kg/min', 0, {}, 'With sevoflurane or isoflurane. Start at the second twitch', 'FDA label, rev. Oct 2026']]],
-  ['Reversal and nausea', [
-    ['Sugammadex, 2 or more twitches', 1, 18, 2, 2, 'mg/kg', 0, {}, '', 'FDA label, 2024'], ['Sugammadex, deep block', 1, 18, 4, 4, 'mg/kg', 0, {}, '16 mg/kg has not been studied in children', 'FDA label, 2024'],
-    ['Ondansetron', 1, 18, .1, .1, 'mg/kg', 4, {}, '', 'Fifth Consensus, 2025'], ['Dexamethasone', 1, 18, .15, .15, 'mg/kg', 4, {}, '', 'Fifth Consensus, 2025']]]
+    ['Propofol, first 30 min', 1, 17, 200, 300, 'mcg/kg/min', 0, { c: 10, s: 'L' }, 'Textbook: 60 to 250', 'FDA label; Paediatr Anaesth, 1999; Morgan & Mikhail, ch. 42'],
+    ['Propofol, after 30 min', 1, 17, 125, 180, 'mcg/kg/min', 0, { c: 10, s: 'D' }, 'Label: 125 to 150, more in younger children. A model for ages 3 to 11 used 183, then 167, then 150', 'FDA label; Paediatr Anaesth, 1999'],
+    ['Propofol, TIVA', 17, 18, 100, 200, 'mcg/kg/min', 0, { c: 10, s: 'L' }, 'Adult range', 'FDA label'],
+    ['Remifentanil', 1, 18, .05, .25, 'mcg/kg/min', 0, { mcg: 1, op: 1, s: 'L' }, 'Label, ages 1 to 12: start 0.25, range 0.05 to 1.3, mixed to 20 or 25 mcg/mL. No label dose at 13 to 17', 'FDA label; Morgan & Mikhail, ch. 42'],
+    ['Dexmedetomidine, sedation', 2, 18, .5, 1.5, 'mcg/kg/h', 0, { mcg: 1, c: 4, s: 'L' }, 'Label dose is for sedation, not general anesthesia', 'FDA label'],
+    ['Rocuronium infusion', 1, 18, 7, 10, 'mcg/kg/min', 0, { s: 'L' }, 'With sevoflurane or isoflurane. Start at the second twitch', 'FDA label']]],
+  ['Emergence and reversal', [
+    ['Dexmedetomidine, emergence agitation', 1, 18, .25, .5, 'mcg/kg', 0, { s: 'O' }, 'Over 10 min. Above 0.5 slowed heart rate and recovery more', 'Asian J Anesthesiol meta-analysis, 2021; PLoS One meta-analysis, 2015'],
+    ['Sugammadex, 2 or more twitches', 1, 18, 2, 2, 'mg/kg', 0, { s: 'L' }, '', 'FDA label; Anesth Pain Med meta-analysis, 2026; Morgan & Mikhail, ch. 42'],
+    ['Sugammadex, deep block', 1, 18, 4, 4, 'mg/kg', 0, { s: 'L' }, 'Post-tetanic count 1 to 2. 16 mg/kg has not been studied in children', 'FDA label; Anesth Pain Med meta-analysis, 2026; Morgan & Mikhail, ch. 42'],
+    ['Neostigmine', 1, 18, .03, .07, 'mg/kg', 5, { s: 'L' }, 'Shallow block only', 'FDA label; Morgan & Mikhail, ch. 42'],
+    ['Glycopyrrolate, with neostigmine', 1, 18, .01, .01, 'mg/kg', 1, { s: 'O' }, '', 'Morgan & Mikhail, ch. 42']]],
+  ['Nausea', [
+    ['Ondansetron', 1, 18, .1, .1, 'mg/kg', 4, { s: 'L' }, '', 'FDA label; Fifth Consensus, 2025; Morgan & Mikhail, ch. 42'],
+    ['Dexamethasone', 1, 18, .15, .15, 'mg/kg', 4, { s: 'O' }, 'Nausea dose. A tonsillectomy trial used 0.5 mg/kg (JAMA, 2012)', 'Fifth Consensus, 2025; Morgan & Mikhail, ch. 42']]],
+  ['Antibiotic', [
+    ['Cefazolin', 1, 18, 30, 30, 'mg/kg', 2000, { s: 'D' }, 'Max 3 g from 120 kg. Label, ages 10 to 17: 1 g under 50 kg, 2 g from 50 kg. Textbook: 25 mg/kg', 'Stanford Children\'s, 2026; Br J Anaesth, 2016; Anesth Analg, 2019']]]
 ];
+/* Which dose rows a plan option offers: [adult rows, pediatric rows] */
+window.CDUSE = {
+  'p:midazolam-po-child': ['', 'Midazolam by mouth'], 'p:cefazolin': ['', 'Cefazolin'], 'p:acetaminophen-preop': ['Acetaminophen IV', 'Acetaminophen IV'],
+  'i:propofol': ['', 'Propofol'], 'i:etomidate': ['', 'Etomidate'], 'i:ketamine': ['', 'Ketamine'], 'i:fentanyl': ['', 'Fentanyl'], 'i:lidocaine': ['', 'Lidocaine'], 'i:rocuronium': ['', 'Rocuronium|Rocuronium, RSI'], 'i:succinylcholine': ['', 'Succinylcholine IV|Succinylcholine IM'], 'i:vecuronium': ['', 'Vecuronium'], 'i:cisatracurium': ['', 'Cisatracurium'], 'i:hydromorphone': ['', 'Hydromorphone'],
+  'm2:tiva': ['', 'Propofol, first 30 min|Propofol, after 30 min|Propofol, TIVA|Remifentanil'], 'm2:remifentanil': ['Remifentanil, general anesthesia', 'Remifentanil'], 'm2:dexmedetomidine': ['Dexmedetomidine', 'Dexmedetomidine, sedation'], 'm2:paralytic-by-twitches': ['Rocuronium, redose', 'Rocuronium, redose'], 'm2:fentanyl-boluses': ['Fentanyl, during the case', 'Fentanyl, during the case'], 'm2:hydromorphone-intraop': ['Hydromorphone', 'Hydromorphone'], 'm2:morphine-intraop': ['', 'Morphine'], 'm2:ketamine-infusion': ['Ketamine infusion', ''], 'm2:lidocaine-infusion': ['Lidocaine infusion', ''], 'm2:paralytic-infusion': ['Rocuronium infusion', 'Rocuronium infusion'],
+  'e:ondansetron': ['', 'Ondansetron'], 'e:dexamethasone': ['', 'Dexamethasone'], 'e:dexmedetomidine': ['', 'Dexmedetomidine, emergence agitation'], 'e:neostigmine-glycopyrrolate': ['Neostigmine|Glycopyrrolate, with neostigmine', 'Neostigmine|Glycopyrrolate, with neostigmine'], 'e:lidocaine-iv-for-cough': ['Lidocaine', 'Lidocaine'],
+  'post:acetaminophen': ['Acetaminophen IV', 'Acetaminophen IV'], 'post:ketorolac-per-surgeon': ['', 'Ketorolac'], 'post:ketorolac-only-if-platelets-ok': ['Ketorolac', 'Ketorolac'], 'post:small-dose-hydromorphone': ['Hydromorphone', 'Hydromorphone'], 'post:fentanyl-pacu': ['', 'Fentanyl, during the case'], 'post:hydromorphone-pacu': ['', 'Hydromorphone']
+};

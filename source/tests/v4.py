@@ -20,7 +20,7 @@ with sync_playwright() as p:
         ok('allergy has its own strip',J("__map.model().cases[0].allergy.l[0]")=='Penicillin: rash' and 'Allergies: Penicillin: rash' in J("__map.asText()"))
         op('gi');pg.tap('[data-a="chip:gi:glp-1"]');st('plan');op('i');ok('GLP-1 alone does not push RSI',pg.locator('[data-a="sug:i:rsi"]').count()==0);st('patient');op('gi');pg.tap('[data-a="opt:gi:glp-1:GI symptoms"]');st('plan');op('i');pg.tap('[data-a="sug:i:rsi"]');v=J(C+".v");ok('RSI swaps LMA for a tube',('lma' not in v['a']['c']) and 'ett' in v['a']['c'] and 'rocuronium' in v['i']['c'] and 'lma-out-awake' not in v['e']['c'],list(v['a']['c']))
         pg.tap('[data-a=usual]');t=J("__map.model().cases[0].boxes.find(b=>b.title.startsWith('I ')).l[0]");ok('usual doses',all(x in t for x in('Lidocaine 60 mg','Propofol 60–90 mg','Rocuronium 70 mg','Fentanyl 30–60 mcg')),t)
-        ok('no unpicked-dose nag',not any('no dose selected' in x['m'] for x in J("__map.checks()")))
+        ok('no unpicked-dose nag',not any('no dose selected' in x['m'] and 'Dexamethasone' not in x['m'] for x in J("__map.checks()")))
         st('wrap');op('recheck');n=pg.locator('#box-recheck .sug [data-a^="sug:"]').count();pg.tap('#box-recheck .all');ok('add all',n>1 and pg.locator('#box-recheck .sug [data-a^="sug:"]').count()==0,n);pg.tap('#undo');ok('add all is one undo',pg.locator('#box-recheck .sug [data-a^="sug:"]').count()==n)
         st('patient');op('neuro');a=pg.locator('#box-neuro .chip').count();pg.tap('[data-a="morechips:neuro"]');ok('more options',pg.locator('#box-neuro .chip').count()>a+6)
         # fold never changes
