@@ -20,7 +20,7 @@ with sync_playwright() as p:
         pg.click(f'#steps [data-a="step:{sp}"]');pg.wait_for_timeout(80)
         if pg.locator('.hd [data-a=all]').count():
             if J("!__map.S.ui.all"):pg.click('.hd [data-a=all]')
-        n=pg.locator('#form .i').count();pg.evaluate(CL);bx=pg.locator('.box.open').count();ok(f'{sp}: few i buttons',n<=7,n);ok(f'{sp}: no overlap',not J(OV),J(OV)[:5]);shot('h-'+sp);pg.evaluate(CL)
+        n=pg.locator('#form .i').count();pg.evaluate(CL);bx=pg.locator('.box.open').count();ok(f'{sp}: few i buttons',n<=7,n);ok(f'{sp}: no overlap',not J(OV),J(OV)[:5]);shot('h-'+sp);pg.evaluate(CL);pg.keyboard.press('Escape')
     J("__map.S.ui.dayOpen=1;__map.S.ui.all=false");pg.click('#steps [data-a="step:case"]')
     pg.fill('#cf-proc','shoulder arthroscopy rotator');pg.click('#plist button >> nth=0');pg.wait_for_timeout(120)
     pg.click('[data-a="side:L"]');ok('plan with a block shows Yes',pg.locator('[data-a="rb:y"]').get_attribute('aria-pressed')=='true')
