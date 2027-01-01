@@ -716,7 +716,7 @@ window.DOSRC = [["Induction",[["Propofol","1.5–2.5 mg/kg; elderly or frail 1�
 ["Succinylcholine IM","3–4 mg/kg, max 150 mg","L","","FDA label, rev. Dec 2025"],
 ["Succinylcholine for laryngospasm","0.1–0.5 mg/kg IV","P","Not on the label.",""],
 ["Rocuronium","0.6 mg/kg; RSI 1–1.2","L","Label: 0.6; RSI 0.6–1.2 in adults.","FDA label, rev. Sep 2026"],
-["Rocuronium infusion","10–12 mcg/kg/min, range 4–16","L","","FDA label, rev. Sep 2026"],
+["Rocuronium redose","0.1–0.2 mg/kg","L","Label: median 12 to 24 min, with a wide range. Give after recovery begins.","FDA label, rev. Sep 2026"],["Rocuronium infusion","10–12 mcg/kg/min, range 4–16","L","","FDA label, rev. Sep 2026"],
 ["Vecuronium","0.1 mg/kg","L","Label: 0.08–0.1.","FDA label, rev. Aug 2026"],
 ["Cisatracurium","0.15–0.2 mg/kg; infusion 1–2 mcg/kg/min","L","","FDA label, rev. Jun 2026"],
 ["Sugammadex","2, 4 and 16 mg/kg, actual weight","L","16 mg/kg is for rocuronium only and has not been studied in children.","FDA label, rev. Aug 2026"],
@@ -756,7 +756,7 @@ window.DOSRC = [["Induction",[["Propofol","1.5–2.5 mg/kg; elderly or frail 1�
 ["Dobutamine","2–20 mcg/kg/min","L","","FDA label, rev. Sep 2023"],
 ["Milrinone","0.375–0.75 mcg/kg/min","L","","FDA label, rev. Nov 2026"],
 ["Nitroglycerin","5–200 mcg/min","P","The label supports starting at 5. The upper end has no matched source yet.","FDA label, rev. Dec 2026"]]],
-["Pain, shivering and wake-up",[["Hydromorphone","0.2–0.4 mg","L","Label: 0.2–1 mg to start.","FDA label, rev. Jul 2026"],
+["Pain, shivering and wake-up",[["Fentanyl during the case","25–50 mcg","L","Label: 25–100 mcg as needed.","FDA label, rev. Oct 2026"],["Hydromorphone","0.2–0.4 mg","L","Label: 0.2–1 mg to start.","FDA label, rev. Jul 2026"],
 ["Ketorolac","30 mg; 15 mg if 65 or older, kidney disease or under 50 kg","L","Label: age 17 and up.","FDA label, rev. Nov 2026"],
 ["Ketamine","0.1–0.3 mg/kg","O","","ASRA, AAPM and ASA consensus, 2018"],
 ["Meperidine for shivering","12.5–25 mg","P","Not on the label.",""],
@@ -789,3 +789,43 @@ window.DOSRC = [["Induction",[["Propofol","1.5–2.5 mg/kg; elderly or frail 1�
 ["Local anesthetic, dantrolene and lipid","same limits as above","O","","See the adult rows"]]]];
 /* Fingerprints of earlier standard references, so a saved template with an old untouched copy gets the current doses */
 window.OLDREF = [678465183, 673165072, 3966794629, 1330270664, 2924970513, 1381208893, 3616700183, 715008589];
+
+/* Doses for the open case. Adult ranges are the ones on the Quick Reference and in DOSRC; change them together.
+   [drug, low, high, unit, round to, flags, note]. Flags: iw ideal weight from BMI 35, ib ideal weight when obese, aw actual weight, cap N, h hourly rate unit */
+window.CASED = [
+  ['Induction', [
+    ['Propofol', 1.5, 2.5, 'mg/kg', 10, { old: [1, 1.5] }, ''], ['Etomidate', .2, .3, 'mg/kg', 2, {}, ''], ['Ketamine', 1, 2, 'mg/kg', 10, {}, ''], ['Fentanyl', 1, 3, 'mcg/kg', 10, {}, ''], ['Lidocaine', 1, 1.5, 'mg/kg', 10, {}, '']]],
+  ['Paralysis', [
+    ['Rocuronium', .6, .6, 'mg/kg', 5, { iw: 1 }, ''], ['Rocuronium, RSI', 1, 1.2, 'mg/kg', 5, { iw: 1 }, ''], ['Rocuronium, redose', .1, .2, 'mg/kg', 5, { iw: 1 }, 'Guide by twitches'], ['Succinylcholine', 1, 1.5, 'mg/kg', 10, { aw: 1 }, ''], ['Vecuronium', .1, .1, 'mg/kg', 1, { iw: 1 }, ''], ['Cisatracurium', .15, .2, 'mg/kg', 1, { iw: 1 }, '']]],
+  ['Analgesia', [
+    ['Fentanyl, during the case', 25, 50, 'mcg', 0, {}, ''], ['Hydromorphone', .2, .4, 'mg', 0, {}, ''], ['Ketamine, analgesic', .1, .3, 'mg/kg', 5, {}, ''], ['Ketorolac', 0, 0, 'ket', 0, {}, 'Only if the surgeon agrees']]],
+  ['Maintenance infusions', [
+    ['Propofol, TIVA', 100, 200, 'mcg/kg/min', 1, { c: 10 }, ''], ['Propofol, sedation', 25, 75, 'mcg/kg/min', 1, { c: 10 }, ''], ['Remifentanil, general anesthesia', .05, .2, 'mcg/kg/min', 1, { ib: 1, mcg: 1 }, ''], ['Dexmedetomidine', .2, .7, 'mcg/kg/h', 1, { c: 4, mcg: 1 }, 'After 0.5–1 mcg/kg over 10 min'], ['Ketamine', .1, .3, 'mg/kg/h', 1, {}, ''], ['Lidocaine', 0, 1.5, 'mg/kg/h', 1, { ib: 1 }, 'After up to 1.5 mg/kg over 10 min. Max 24 h; not within 4 h of a block'], ['Rocuronium', 10, 12, 'mcg/kg/min', 1, { iw: 1 }, 'Guide by twitches']]],
+  ['Reversal', [
+    ['Sugammadex, 2 or more twitches', 2, 2, 'mg/kg', 10, { aw: 1 }, ''], ['Sugammadex, deep block', 4, 4, 'mg/kg', 10, { aw: 1 }, 'Post-tetanic count 1–2'], ['Sugammadex, immediate', 16, 16, 'mg/kg', 10, { aw: 1 }, 'After an RSI dose of rocuronium'], ['Neostigmine', .03, .07, 'mg/kg', .5, { aw: 1, cap: 5 }, 'With glycopyrrolate 0.2 mg per 1 mg. Shallow block only']]]
+];
+
+/* Ages 1 to 17. Shown only when PEDON is true in app.js: waits for an attending (claude/Pediatric dose review).
+   [drug, from age, to age (not included), low, high, unit, cap per dose, flags, note, source] */
+window.PEDD = [
+  ['Induction', [
+    ['Propofol', 3, 17, 2.5, 3.5, 'mg/kg', 0, {}, 'ASA I or II. Lower for ASA III or IV. Serious bradycardia has been reported with fentanyl', 'FDA label, rev. Sep 2026'],
+    ['Fentanyl', 2, 13, 2, 3, 'mcg/kg', 100, {}, '', 'FDA label, rev. Dec 2023'],
+    ['Lidocaine', 1, 18, 1, 1.5, 'mg/kg', 0, {}, '', 'Morgan & Mikhail, 7th ed.']]],
+  ['Paralysis', [
+    ['Rocuronium', 1, 18, .45, .6, 'mg/kg', 0, {}, 'The label does not recommend it for RSI under 18', 'FDA label, rev. Oct 2026'],
+    ['Rocuronium, redose', 1, 18, .15, .15, 'mg/kg', 0, {}, 'At the third twitch, with sevoflurane or isoflurane', 'FDA label, rev. Oct 2026'],
+    ['Succinylcholine, emergency airway only', 1, 18, 1, 2, 'mg/kg', 0, {}, '2 mg/kg in small children, 1 mg/kg in older children and adolescents. Boxed warning: hyperkalemic cardiac arrest', 'FDA label']]],
+  ['Analgesia', [
+    ['Acetaminophen IV', 2, 18, 15, 15, 'mg/kg', 1000, { k50: 750 }, 'Over 15 min, every 6 h. Max 75 mg/kg a day under 50 kg', 'FDA label'],
+    ['Morphine', 1, 18, .05, .05, 'mg/kg', 0, { op: 1 }, 'Starting dose, titrate', 'Children\'s Minnesota pain reference, 2025'],
+    ['Ketorolac IV, one dose', 2, 17, .5, .5, 'mg/kg', 15, {}, 'Only if the surgeon agrees. Off label under 17', 'CHEO parenteral manual']]],
+  ['Maintenance infusions', [
+    ['Propofol, first 30 min', 1, 17, 200, 300, 'mcg/kg/min', 0, { c: 10 }, '', 'FDA label, rev. Sep 2026'],
+    ['Propofol, after 30 min', 1, 17, 125, 150, 'mcg/kg/min', 0, { c: 10 }, 'Younger children may need more', 'FDA label, rev. Sep 2026'],
+    ['Remifentanil, start', 1, 13, .25, .25, 'mcg/kg/min', 0, { mcg: 1 }, 'Label range 0.05–1.3. Use 20 or 25 mcg/mL', 'FDA label'],
+    ['Rocuronium', 1, 18, 7, 10, 'mcg/kg/min', 0, {}, 'With sevoflurane or isoflurane. Start at the second twitch', 'FDA label, rev. Oct 2026']]],
+  ['Reversal and nausea', [
+    ['Sugammadex, 2 or more twitches', 1, 18, 2, 2, 'mg/kg', 0, {}, '', 'FDA label, 2024'], ['Sugammadex, deep block', 1, 18, 4, 4, 'mg/kg', 0, {}, '16 mg/kg has not been studied in children', 'FDA label, 2024'],
+    ['Ondansetron', 1, 18, .1, .1, 'mg/kg', 4, {}, '', 'Fifth Consensus, 2025'], ['Dexamethasone', 1, 18, .15, .15, 'mg/kg', 4, {}, '', 'Fifth Consensus, 2025']]]
+];
